@@ -1,10 +1,12 @@
 /* Quiz flow: welcome → 6 questions → gift reveal → result card. */
 (function () {
-  const { ROOT, TYPES, THEMES, CHARACTERS, card } = window.XMAS;
+  const { ROOT, TYPES, THEMES, CHARACTERS, card, audio } = window.XMAS;
+  const sfx = (name) => audio.sfx(name);
   const $ = (id) => document.getElementById(id);
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const EASE = 'cubic-bezier(.23, 1, .32, 1)';
-  const BULB_COLORS = ['#C8322B', '#E9A93A', '#F39AB0', '#F6EBCF', '#C8322B', '#E9A93A'];
+  const BULB_COLORS = ['#E8463C', '#E9A93A', '#F39AB0', '#F6EBCF', '#E8463C', '#E9A93A'];
+  const ANSWER_COLORS = ['px-mustard', 'px-green', 'px-pink', 'px-red'];
   const MAX_NAME = 12;
 
   const state = { name: '', questions: [], picks: [], index: 0, busy: false };
@@ -71,12 +73,15 @@
       e.preventDefault();
       const name = cleanName(input.value);
       if (!name) {
+        sfx('error');
         setError(true);
         input.focus();
         return;
       }
       setError(false);
       state.name = name;
+      sfx('start');
+      if (audio.musicWanted && !audio.playing) audio.play(audio.songId);
       startQuiz();
     });
   }
@@ -117,7 +122,7 @@
     const wire = document.createElementNS(ns, 'path');
     wire.setAttribute('d', 'M0 8 Q 25 20 50 10 T 100 10 T 150 10 T 200 10 T 250 10 T 300 10');
     wire.setAttribute('fill', 'none');
-    wire.setAttribute('stroke', '#1E1A17');
+    wire.setAttribute('stroke', '#5E8574');
     wire.setAttribute('stroke-width', '3');
     wire.setAttribute('shape-rendering', 'auto');
     svg.append(wire);
@@ -165,7 +170,7 @@
     bar.setAttribute('aria-valuetext', `Question ${n} of 6`);
   }
 
-  const TICK = '<svg viewBox="0 0 9 6" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M7 0h2v1H7zM6 1h2v1H6zM5 2h2v1H5zM0 3h2v1H0zM4 3h2v1H4zM1 4h4v1H1zM2 5h2v1H2z"/></svg>';
+  const TICK = '<svg class="tick" viewBox="0 0 9 6" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M7 0h2v1H7zM6 1h2v1H6zM5 2h2v1H5zM0 3h2v1H0zM4 3h2v1H4zM1 4h4v1H1zM2 5h2v1H2z"/></svg>';
 
   function renderQuestion() {
     const q = state.questions[state.index];
@@ -179,14 +184,18 @@
 
     const list = $('answers');
     list.replaceChildren();
-    q.options.forEach((opt) => {
+    q.options.forEach((opt, i) => {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'answer';
+      btn.className = `px ${ANSWER_COLORS[i]} answer`;
       btn.setAttribute('aria-pressed', picked === opt.type ? 'true' : 'false');
+      const cursor = document.createElement('span');
+      cursor.className = 'cursor';
+      cursor.setAttribute('aria-hidden', 'true');
       const label = document.createElement('span');
+      label.className = 'label-text';
       label.textContent = opt.text;
-      btn.append(label);
+      btn.append(cursor, label);
       btn.insertAdjacentHTML('beforeend', TICK);
       btn.addEventListener('click', () => choose(opt.type, btn));
       list.append(btn);
@@ -209,6 +218,7 @@
   async function choose(type, btn) {
     if (state.busy) return;
     state.busy = true;
+    sfx('select');
     state.picks[state.index] = type;
     $('answers').querySelectorAll('.answer').forEach((b) => {
       b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
@@ -217,6 +227,7 @@
     await wait(220);                       // let the pick register before moving on
     if (state.index < state.questions.length - 1) {
       state.index += 1;
+      sfx('next');
       await swapQuestion(1);
     } else {
       await reveal();
@@ -226,6 +237,7 @@
 
   async function goBack() {
     if (state.busy) return;
+    sfx('back');
     if (state.index === 0) {
       show('welcome');
       $('name').focus();
@@ -270,6 +282,7 @@
 
     if (reduceMotion.matches) {
       await wait(900);
+      sfx('pop');
       await Promise.all([
         lid.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'both' }).finished,
         char.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, fill: 'both' }).finished,
@@ -277,10 +290,12 @@
     } else {
       // ~2s shake, building up, then the lid pops and the character jumps out.
       const shake = { duration: 650, iterations: 3, easing: 'linear' };
+      for (let i = 0; i < 9; i++) setTimeout(() => sfx('rattle'), i * 217);
       await gift.animate([
         { rotate: '0deg' }, { rotate: '-3deg' }, { rotate: '3deg' }, { rotate: '-5deg' },
         { rotate: '5deg' }, { rotate: '-6deg' }, { rotate: '0deg' },
       ], shake).finished;
+      sfx('pop');
       lid.animate([
         { transform: 'translateY(0) rotate(0)', opacity: 1 },
         { transform: 'translateY(-150px) rotate(-24deg)', opacity: 0 },
@@ -292,6 +307,8 @@
     }
 
     status.textContent = `You’re ${type.name.replace(/^The /, 'the ')}!`;
+    sfx('fanfare');
+    if (state.result.golden) sfx('sparkle');
     await Promise.all([ready, wait(1400)]);
     show('result');
     $('result-title').focus?.();
@@ -304,7 +321,7 @@
     const questionIds = state.questions.map((q) => q.id);
     const variant = card.pickVariant({ name: state.name, questionIds, answers: state.picks });
     const canvas = $('card');
-    state.result = { winner, drawn: card.drawCard(canvas, { type: winner, name: state.name, counts, variant }) };
+    state.result = { winner, golden: variant.golden, drawn: card.drawCard(canvas, { type: winner, name: state.name, counts, variant }) };
     resetActions();
     await state.result.drawn;
     const stats = ['Chaos', 'Cozy', 'Giving', 'Grump'].map((l, i) => `${l} ${40 + 10 * counts['ABCD'[i]]}`).join(', ');
@@ -364,8 +381,10 @@
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 10000);
       setLabel(btn, 'Card saved', true);
+      sfx('save');
       announce('Card saved as an image.');
     } catch (err) {
+      sfx('error');
       setLabel(btn, 'Save card');
       $('save-error').hidden = false;
     }
@@ -384,6 +403,7 @@
 
   async function challenge() {
     if (!state.result) return;
+    sfx('select');
     const type = TYPES[state.result.winner];
     const url = challengeLink();
     const text = `I got ${type.short}. What are you?`;
@@ -418,14 +438,181 @@
   }
 
   async function playAgain() {
+    sfx('select');
     show('welcome');
     $('name').value = state.name;
     $('name').focus();
   }
 
+  /* ---------- game controls: D-pad, A, B, keyboard ---------- */
+
+  let cursorEl = null;
+
+  function activeRoot() {
+    const box = $('jukebox');
+    return box.open ? box : document.querySelector('.screen:not([hidden])');
+  }
+
+  // Everything the player can land on in the current screen, in reading order.
+  function targets() {
+    return [...activeRoot().querySelectorAll('button, input')]
+      .filter((el) => !el.disabled && el.offsetParent !== null && el.type !== 'hidden');
+  }
+
+  function setCursor(el) {
+    document.querySelectorAll('.is-cursor').forEach((e) => e.classList.remove('is-cursor'));
+    cursorEl = el;
+    if (!el) return;
+    el.classList.add('is-cursor');
+    el.focus({ preventScroll: true });
+    el.scrollIntoView({ block: 'nearest' });
+  }
+
+  function move(dir) {
+    const list = targets();
+    if (!list.length) return;
+    let i = list.indexOf(document.activeElement);
+    if (i === -1) i = list.indexOf(cursorEl);
+    i = i === -1 ? (dir > 0 ? 0 : list.length - 1) : (i + dir + list.length) % list.length;
+    sfx('move');
+    setCursor(list[i]);
+  }
+
+  // A: press what the cursor is on; with no cursor, press the screen's main button.
+  function pressA() {
+    const list = targets();
+    const el = [document.activeElement, cursorEl].find((x) => x && list.includes(x));
+    if (el) {
+      if (el.matches('input[type="text"]')) el.form?.requestSubmit();
+      else el.click();
+      return;
+    }
+    const primary = activeRoot().querySelector('[data-primary]');
+    if (primary && !primary.disabled && primary.offsetParent !== null) primary.click();
+    else move(1);
+  }
+
+  // B: go back, or close the jukebox.
+  function pressB() {
+    if ($('jukebox').open) { $('jukebox').close(); return; }
+    if (!$('quiz').hidden) { goBack(); return; }
+    sfx('error');
+  }
+
+  // Show a deck button pressed for a moment when the keyboard does the same thing.
+  function flash(el) {
+    if (!el) return;
+    el.classList.add('is-down');
+    setTimeout(() => el.classList.remove('is-down'), 120);
+  }
+
+  function initControls() {
+    document.querySelectorAll('.dpad-btn').forEach((b) => {
+      b.addEventListener('click', () => move(Number(b.dataset.dir)));
+    });
+    $('btn-a').addEventListener('click', pressA);
+    $('btn-b').addEventListener('click', pressB);
+
+    // A tap anywhere else hands control back to the pointer.
+    document.addEventListener('pointerdown', (e) => {
+      audio.unlock();
+      if (!e.target.closest('.deck')) {
+        document.querySelectorAll('.is-cursor').forEach((x) => x.classList.remove('is-cursor'));
+        cursorEl = null;
+      }
+    }, { passive: true });
+
+    document.addEventListener('keydown', (e) => {
+      audio.unlock();
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+      const t = e.target;
+      const typing = t.matches('input[type="text"]');
+      if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && !typing && !t.matches('input[type="radio"]')
+          && (t === document.body || t.matches('button'))) {
+        e.preventDefault();
+        move(e.key === 'ArrowUp' ? -1 : 1);
+        flash(document.querySelector(e.key === 'ArrowUp' ? '.dpad-up' : '.dpad-down'));
+      } else if (e.key === 'Escape' && !$('jukebox').open && !typing && !$('quiz').hidden) {
+        flash($('btn-b'));
+        pressB();
+      }
+    });
+  }
+
+  /* ---------- music and sound ---------- */
+
+  function syncAudioUI() {
+    const playing = audio.playing;
+    const title = audio.songTitle;
+    $('now-playing-text').textContent = playing ? title : 'Music off';
+    $('music-btn').classList.toggle('is-on', playing);
+    $('music-btn').setAttribute('aria-label', playing ? `Music: ${title}` : 'Music: off');
+    $('now-playing').setAttribute('aria-label', playing ? `Now playing: ${title}. Choose a song` : 'Music off. Choose a song');
+    setLabel($('music-toggle'), playing ? 'Pause music' : 'Play music');
+    document.body.classList.toggle('is-playing', playing);
+    document.querySelectorAll('#songs input').forEach((r) => { r.checked = r.value === audio.songId; });
+    const sound = $('sound-btn');
+    sound.setAttribute('aria-pressed', String(audio.sfxOn));
+    sound.setAttribute('aria-label', 'Sound effects');
+  }
+
+  function initAudio() {
+    const list = $('songs');
+    audio.songs.forEach((song) => {
+      const row = document.createElement('label');
+      row.className = 'song';
+      const input = document.createElement('input');
+      input.type = 'radio';
+      input.name = 'song';
+      input.value = song.id;
+      const name = document.createElement('span');
+      name.className = 'song-name';
+      name.textContent = song.title;
+      const eq = document.createElement('span');
+      eq.className = 'eq';
+      eq.setAttribute('aria-hidden', 'true');
+      eq.append(document.createElement('i'), document.createElement('i'), document.createElement('i'));
+      row.append(input, name, eq);
+      input.addEventListener('change', () => { if (input.checked) audio.play(song.id); });
+      list.append(row);
+    });
+
+    const box = $('jukebox');
+    const openJukebox = () => {
+      sfx('open');
+      syncAudioUI();
+      box.showModal();
+    };
+    $('music-btn').addEventListener('click', openJukebox);
+    $('now-playing').addEventListener('click', openJukebox);
+    $('music-toggle').addEventListener('click', () => {
+      if (audio.playing) audio.pause();
+      else audio.play(audio.songId);
+    });
+    $('jukebox-close').addEventListener('click', () => box.close());
+    box.addEventListener('close', () => sfx('close'));
+    // Tap outside the window to close it.
+    box.addEventListener('click', (e) => {
+      const r = box.getBoundingClientRect();
+      const outside = e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+      if (e.target === box && outside && e.detail > 0) box.close();
+    });
+
+    $('sound-btn').addEventListener('click', () => {
+      audio.setSfx(!audio.sfxOn);
+      sfx('select');
+      syncAudioUI();
+    });
+
+    audio.onChange(syncAudioUI);
+    syncAudioUI();
+  }
+
   /* ---------- wire up ---------- */
 
   initWelcome();
+  initControls();
+  initAudio();
   $('back').addEventListener('click', goBack);
   $('again').addEventListener('click', playAgain);
   $('save').addEventListener('click', saveCard);

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>What’s Your Christmas Personality?</title>
   <meta name="description" content="Six quick questions. Find out which Christmas character you are and get a card to share.">
-  <meta name="theme-color" content="#14573A">
+  <meta name="theme-color" content="#0B2219">
   <!-- og:start (written by tools/make-pages.py) -->
   <link rel="canonical" href="https://melfanzaa.github.io/christmas-personality/">
   <meta property="og:type" content="website">
@@ -21,84 +21,132 @@
   <!-- og:end -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700;800&family=Pixelify+Sans:wght@500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Tiny5&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <main class="app">
+  <div class="cabinet">
 
-    <!-- 1. Welcome -->
-    <section class="screen" id="welcome" aria-labelledby="welcome-title">
-      <p class="challenge" id="challenge" hidden></p>
-      <div class="panel">
-        <div class="host" aria-hidden="true">
-          <img src="assets/characters/host-1.svg" alt="" width="228" height="216">
-          <img src="assets/characters/host-2.svg" alt="" width="228" height="216">
-        </div>
-        <h1 class="title" id="welcome-title">What’s your Christmas personality?</h1>
-        <p class="lead">Six quick questions. One card to share.</p>
-        <form class="start" id="start-form" novalidate>
-          <label class="label" for="name">Your name</label>
-          <p class="hint" id="name-hint">Up to 12 characters. It goes on your card.</p>
-          <input class="field" id="name" name="name" type="text" maxlength="12"
-                 autocomplete="given-name" autocapitalize="words" spellcheck="false" enterkeyhint="go"
-                 aria-describedby="name-hint" required>
-          <p class="error" id="name-error" hidden>Type your name to start.</p>
-          <button class="btn btn-primary" type="submit">Start</button>
-        </form>
-      </div>
-    </section>
+    <!-- Arcade marquee -->
+    <header class="marquee" aria-hidden="true">
+      <span class="bulbs"></span>
+      <p class="marquee-text">Xmas <span>Arcade</span></p>
+      <span class="bulbs bulbs-b"></span>
+    </header>
 
-    <!-- 2. Quiz -->
-    <section class="screen" id="quiz" aria-labelledby="q-text" hidden>
-      <div class="quiz-top">
-        <button class="btn-icon" id="back" type="button" aria-label="Previous question">
-          <svg viewBox="0 0 8 12" width="16" height="24" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M4 0h2v2H4zM2 2h2v2H2zM0 4h2v4H0zM2 8h2v2H2zM4 10h2v2H4z"/></svg>
-        </button>
-        <div class="lights" id="lights" role="progressbar" aria-label="Quiz progress"
-             aria-valuemin="1" aria-valuemax="6" aria-valuenow="1" aria-valuetext="Question 1 of 6"></div>
-      </div>
-      <div class="panel" id="q-panel">
-        <h2 class="question" id="q-text" tabindex="-1"></h2>
-        <div class="answers" id="answers" role="group" aria-labelledby="q-text"></div>
-      </div>
-    </section>
+    <!-- Screen -->
+    <div class="bezel">
+      <main class="display" id="display">
 
-    <!-- 3. Reveal -->
-    <section class="screen" id="reveal" aria-labelledby="reveal-status" hidden>
-      <div class="panel reveal-panel">
-        <p class="reveal-status" id="reveal-status" aria-live="polite">Unwrapping your card…</p>
-        <div class="gift-stage">
-          <img class="reveal-char" id="reveal-char" alt="" width="216" height="216">
-          <div class="gift">
-            <img class="gift-box" src="assets/characters/gift-box.svg" alt="" width="208" height="144">
-            <img class="gift-lid" src="assets/characters/gift-lid.svg" alt="" width="224" height="104">
+        <!-- 1. Welcome -->
+        <section class="screen" id="welcome" aria-labelledby="welcome-title">
+          <p class="challenge" id="challenge" hidden></p>
+          <div class="host" aria-hidden="true">
+            <img src="assets/characters/host-1.svg" alt="" width="228" height="216">
+            <img src="assets/characters/host-2.svg" alt="" width="228" height="216">
           </div>
-        </div>
-      </div>
-    </section>
+          <h1 class="title" id="welcome-title"><span class="title-sm">What’s your</span> <span class="title-lg">Christmas</span> <span class="title-sm">personality?</span></h1>
+          <p class="lead">Six quick questions. One card to share.</p>
+          <form class="start" id="start-form" novalidate>
+            <label class="label" for="name">Player name</label>
+            <p class="hint" id="name-hint">Up to 12 characters. It goes on your card.</p>
+            <input class="field" id="name" name="name" type="text" maxlength="12"
+                   autocomplete="given-name" autocapitalize="words" spellcheck="false" enterkeyhint="go"
+                   aria-describedby="name-hint" required>
+            <p class="error" id="name-error" hidden>Type your name to start.</p>
+            <button class="px px-red btn-block" type="submit" data-primary>Start</button>
+          </form>
+        </section>
 
-    <!-- 4. Result -->
-    <section class="screen" id="result" aria-labelledby="result-title" hidden>
-      <h2 class="sr-only" id="result-title" tabindex="-1">Your card</h2>
-      <canvas class="card" id="card" width="1080" height="1350" role="img"></canvas>
-      <div class="actions">
-        <button class="btn btn-primary" id="save" type="button">Save card</button>
-        <p class="error error-on-ground" id="save-error" hidden>Couldn’t make the image. Try again.</p>
-        <button class="btn btn-secondary" id="challenge-btn" type="button">Challenge a friend</button>
-        <div class="copy-fallback" id="copy-fallback" hidden>
-          <label class="label" for="copy-field">Copy this link and send it to a friend</label>
-          <input class="field" id="copy-field" type="text" readonly>
-        </div>
-        <button class="btn-link" id="again" type="button">Play again</button>
-        <p class="sr-only" id="result-live" aria-live="polite"></p>
-      </div>
-    </section>
+        <!-- 2. Quiz -->
+        <section class="screen" id="quiz" aria-labelledby="q-text" hidden>
+          <div class="quiz-top">
+            <button class="px px-cream px-square" id="back" type="button" aria-label="Previous question">
+              <svg viewBox="0 0 4 7" width="12" height="21" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M3 0h1v7H3zM2 1h1v5H2zM1 2h1v3H1zM0 3h1v1H0z"/></svg>
+            </button>
+            <div class="lights" id="lights" role="progressbar" aria-label="Quiz progress"
+                 aria-valuemin="1" aria-valuemax="6" aria-valuenow="1" aria-valuetext="Question 1 of 6"></div>
+          </div>
+          <div class="q-panel" id="q-panel">
+            <h2 class="question window" id="q-text" tabindex="-1"></h2>
+            <div class="answers" id="answers" role="group" aria-labelledby="q-text"></div>
+          </div>
+        </section>
 
-  </main>
+        <!-- 3. Reveal -->
+        <section class="screen" id="reveal" aria-labelledby="reveal-status" hidden>
+          <p class="reveal-status" id="reveal-status" aria-live="polite">Unwrapping your card…</p>
+          <div class="gift-stage">
+            <img class="reveal-char" id="reveal-char" alt="" width="216" height="216">
+            <div class="gift">
+              <img class="gift-box" src="assets/characters/gift-box.svg" alt="" width="208" height="144">
+              <img class="gift-lid" src="assets/characters/gift-lid.svg" alt="" width="224" height="104">
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. Result -->
+        <section class="screen" id="result" aria-labelledby="result-title" hidden>
+          <h2 class="sr-only" id="result-title" tabindex="-1">Your card</h2>
+          <canvas class="card" id="card" width="1080" height="1350" role="img"></canvas>
+          <div class="actions">
+            <button class="px px-red btn-block" id="save" type="button" data-primary>Save card</button>
+            <p class="error" id="save-error" hidden>Couldn’t make the image. Try again.</p>
+            <button class="px px-mustard btn-block" id="challenge-btn" type="button">Challenge a friend</button>
+            <div class="copy-fallback window" id="copy-fallback" hidden>
+              <label class="label" for="copy-field">Copy this link and send it to a friend</label>
+              <input class="field" id="copy-field" type="text" readonly>
+            </div>
+            <button class="btn-link" id="again" type="button">Play again</button>
+            <p class="sr-only" id="result-live" aria-live="polite"></p>
+          </div>
+        </section>
+
+      </main>
+      <div class="lip">
+        <button class="now-playing" id="now-playing" type="button" aria-haspopup="dialog"><svg viewBox="0 0 6 7" width="12" height="14" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M2 0h4v1H2zM2 1h1v4H2zM5 1h1v4H5zM0 4h2v3H0zM3 4h2v3H3z"/></svg><span id="now-playing-text">Music off</span></button>
+        <span class="power" aria-hidden="true">Power</span>
+      </div>
+    </div>
+
+    <!-- Controls -->
+    <div class="deck" role="group" aria-label="Game controls">
+      <div class="dpad">
+        <button class="dpad-btn dpad-up" type="button" data-dir="-1" aria-label="Move up"><svg viewBox="0 0 7 4" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M3 0h1v1H3zM2 1h3v1H2zM1 2h5v1H1zM0 3h7v1H0z"/></svg></button>
+        <button class="dpad-btn dpad-left" type="button" data-dir="-1" aria-label="Move left"><svg viewBox="0 0 4 7" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M3 0h1v7H3zM2 1h1v5H2zM1 2h1v3H1zM0 3h1v1H0z"/></svg></button>
+        <button class="dpad-btn dpad-right" type="button" data-dir="1" aria-label="Move right"><svg viewBox="0 0 4 7" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M0 0h1v7H0zM1 1h1v5H1zM2 2h1v3H2zM3 3h1v1H3z"/></svg></button>
+        <button class="dpad-btn dpad-down" type="button" data-dir="1" aria-label="Move down"><svg viewBox="0 0 7 4" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M0 0h7v1H0zM1 1h5v1H1zM2 2h3v1H2zM3 3h1v1H3z"/></svg></button>
+      </div>
+      <div class="deck-mid">
+        <button class="px px-dark px-icon" id="music-btn" type="button" aria-haspopup="dialog" aria-label="Music">
+          <svg viewBox="0 0 6 7" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M2 0h4v1H2zM2 1h1v4H2zM5 1h1v4H5zM0 4h2v3H0zM3 4h2v3H3z"/></svg>
+        </button>
+        <button class="px px-dark px-icon" id="sound-btn" type="button" aria-pressed="true" aria-label="Sound effects">
+          <svg viewBox="0 0 9 7" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M0 2h2v3H0zM2 1h1v5H2zM3 0h1v7H3z"/><path class="sound-waves" fill="currentColor" d="M5 2h1v3H5zM7 1h1v1H7zM8 2h1v3H8zM7 5h1v1H7z"/><path class="sound-off" fill="currentColor" d="M5 2h1v1H5zM8 2h1v1H8zM6 3h2v2H6zM5 5h1v1H5zM8 5h1v1H8z"/></svg>
+        </button>
+      </div>
+      <div class="ab">
+        <span class="ab-item ab-b"><button class="arcade arcade-mustard" id="btn-b" type="button" aria-label="B: back">B</button></span>
+        <span class="ab-item ab-a"><button class="arcade arcade-red" id="btn-a" type="button" aria-label="A: select">A</button></span>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Jukebox -->
+  <dialog class="jukebox window" id="jukebox" aria-labelledby="jukebox-title">
+    <h2 class="jukebox-title" id="jukebox-title">Jukebox</h2>
+    <p class="hint">Pick a Christmas song.</p>
+    <div class="songs" id="songs" role="radiogroup" aria-labelledby="jukebox-title"></div>
+    <div class="jukebox-actions">
+      <button class="px px-red btn-block" id="music-toggle" type="button">Play music</button>
+      <button class="px px-cream btn-block" id="jukebox-close" type="button">Done</button>
+    </div>
+  </dialog>
 
   <script src="js/data.js"></script>
   <script src="js/card.js"></script>
+  <script src="js/audio.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

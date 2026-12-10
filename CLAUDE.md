@@ -12,11 +12,14 @@ Deadline: live by 17 Dec 2026.
 - Share images (1200x630) live in `assets/og/`, drawn by `dev/og.html`; re-render with `sh tools/make-og.sh`.
 - Challenge links are built from where the site is served (not `SITE.url`), so they work locally too.
 
-## Look: "Christmas trading card"
+## Look: "Christmas game cabinet" (UI) + "Christmas trading card" (result card)
 - Colors: green #14573A, red #C8322B, cream #F6EBCF, pink #F39AB0, mustard #E9A93A, ink #1E1A17
-- Titles: Pixelify Sans. Body: DM Sans.
-- Retro, semi-pixelated: pixel art only on characters, icons, borders and titles.
-- Wavy frames and sticker badges. See `references/` (inspiration only, do not copy artwork).
+- Type: Tiny5 everywhere (UI, card, share images). One pixel = size/8, so use sizes in steps of 8 (16, 24, 32, 48) where you can. No text shadows.
+- The page is a game machine: arcade marquee ("Xmas Arcade"), a dark CRT screen where the quiz runs, and a handheld control deck
+  (D-pad moves a cursor, A selects, B goes back; arrow keys and Escape do the same).
+- Pixel buttons and panels are 9-slice SVGs from `python3 tools/make-ui.py` (`assets/ui/`). Buttons have an up and a down image,
+  so a press drops the face 8px without changing the size. Answer buttons are mustard, green, pink, red by position (decoration, not meaning).
+- The result card keeps its trading-card look (wavy frames, sticker badges). See `references/` (inspiration only, do not copy artwork).
 - No copyrighted characters (no Grinch, no Mario, etc.).
 
 ## Flow
@@ -25,6 +28,13 @@ Deadline: live by 17 Dec 2026.
 3. Reveal: a gift box shakes for about 2s, then the character pops out.
 4. Result card.
 5. Actions: "Save card" (primary, PNG made in the browser), "Challenge a friend" (Web Share API, copy-link fallback), "Play again" (text link).
+
+## Sound
+- `js/audio.js`: chiptune carols made live with Web Audio (no audio files): Jingle Bells, Deck the Halls,
+  We Wish You a Merry Christmas, Silent Night (all public domain melodies). Music starts when the player presses Start,
+  unless they paused it before. The jukebox (music button or the "now playing" label) picks a song and plays or pauses.
+- Game sound effects for start, select, move, back, error, gift rattle, lid pop, fanfare (plus sparkle for Golden), save.
+  A sound button turns them off. Choices are kept in localStorage (no tracking). Audio pauses while the tab is hidden.
 
 ## Challenge loop
 - Pages `/elf/`, `/reindeer/`, `/santa/`, `/grouch/`, each with its own OG image.
