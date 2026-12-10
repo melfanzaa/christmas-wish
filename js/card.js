@@ -4,8 +4,8 @@
   const { ROOT, SITE, C, STATS, CHARACTERS } = window.XMAS;
   const W = 1080;
   const H = 1350;
-  const TITLE = '"Tiny5", monospace';
-  const BODY = '"Tiny5", monospace';
+  const TITLE = '"Jersey 15", monospace';
+  const BODY = '"Jersey 15", monospace';
 
   /* ---------- deterministic variation ---------- */
 
@@ -230,7 +230,7 @@
     do {
       ctx.font = `${weight} ${size}px ${family}`;
       if (ctx.measureText(text).width <= maxWidth) break;
-      size -= 8;   // Tiny5 draws one pixel per size/8, so steps of 8 stay crisp
+      size -= 4;
     } while (size > 24);
     return size;
   }
@@ -338,18 +338,18 @@
     const CW = R - L;
 
     /* header: kicker, number, title (no shadow: flat pixel type) */
-    ctx.font = `400 32px ${TITLE}`;
+    ctx.font = `400 40px ${TITLE}`;
     ctx.fillStyle = C.redText;
     ctx.textAlign = 'left';
     ctx.fillText('THE', L, 132);
     ctx.textAlign = 'right';
     ctx.fillStyle = C.ink;
-    ctx.font = `400 24px ${BODY}`;
+    ctx.font = `400 30px ${BODY}`;
     ctx.fillText((gold ? '★ ' : '') + 'NO.' + String(v.number).padStart(3, '0'), R, 132);
 
     const title = ch.short.toUpperCase();
     ctx.textAlign = 'left';
-    fitFont(ctx, title, 400, TITLE, 128, CW - 8);
+    fitFont(ctx, title, 400, TITLE, 150, CW - 8);
     ctx.fillStyle = C.ink;
     ctx.fillText(title, L, 226);
 
@@ -390,20 +390,20 @@
 
     /* player name sticker, slightly tilted */
     const name = (o.name || '').trim().slice(0, 12) || 'Player';
-    ctx.font = `400 48px ${TITLE}`;
+    ctx.font = `400 58px ${TITLE}`;
     const nameW = Math.max(ctx.measureText(name).width, 120) + 56;
     ctx.save();
     ctx.translate(A.x + 22, A.y - 4);
     ctx.rotate((-4 * Math.PI) / 180);
     sticker(ctx, () => roundRect(ctx, 0, 0, nameW, 96, 16), C.cream, { shadow: 6, stroke: 5 });
     ctx.fillStyle = C.redText;
-    ctx.font = `400 16px ${BODY}`;
+    ctx.font = `400 20px ${BODY}`;
     ctx.textAlign = 'left';
     ctx.letterSpacing = '0.9px';
     ctx.fillText('PLAYER', 28, 32);
     ctx.letterSpacing = '0px';
     ctx.fillStyle = C.ink;
-    ctx.font = `400 48px ${TITLE}`;
+    ctx.font = `400 58px ${TITLE}`;
     ctx.fillText(name, 28, 78);
     ctx.restore();
 
@@ -416,11 +416,11 @@
       sticker(ctx, () => starburst(ctx, 0, 0, 84, 66, 14), C.goldLight, { shadow: 6, stroke: 5 });
       ctx.fillStyle = C.ink;
       ctx.textAlign = 'center';
-      ctx.font = `400 16px ${BODY}`;
+      ctx.font = `400 20px ${BODY}`;
       ctx.letterSpacing = '0.8px';
       ctx.fillText('SUPER RARE', 0, -10);
       ctx.letterSpacing = '0px';
-      ctx.font = `400 32px ${TITLE}`;
+      ctx.font = `400 40px ${TITLE}`;
       ctx.fillText('GOLDEN', 0, 24);
       ctx.restore();
     }
@@ -442,10 +442,10 @@
       pixels(ctx, ICONS[s.key], x + 18, by + 19, 6, C.ink);
       ctx.fillStyle = C.ink;
       ctx.textAlign = 'right';
-      ctx.font = `400 56px ${BODY}`;
+      ctx.font = `400 66px ${BODY}`;
       ctx.fillText(String(values[i]), x + bw - 18, by + 66);
       ctx.textAlign = 'center';
-      ctx.font = `400 24px ${BODY}`;
+      ctx.font = `400 28px ${BODY}`;
       ctx.letterSpacing = '1px';
       ctx.fillStyle = isTop ? C.redText : C.inkSoft;
       ctx.fillText(s.label.toUpperCase(), x + bw / 2, by + 126);
@@ -455,16 +455,16 @@
     /* funny line */
     ctx.fillStyle = C.ink;
     ctx.textAlign = 'center';
-    ctx.font = `400 40px ${BODY}`;
+    ctx.font = `400 48px ${BODY}`;
     const lines = wrap(ctx, '“' + ch.lines[v.line] + '”', CW - 60).slice(0, 2);
-    const ly = lines.length === 1 ? 1086 : 1066;
-    lines.forEach((t, i) => ctx.fillText(t, W / 2, ly + i * 46));
+    const ly = lines.length === 1 ? 1090 : 1064;
+    lines.forEach((t, i) => ctx.fillText(t, W / 2, ly + i * 50));
 
     /* greeting ticket */
     const greet = ch.greetings[v.greeting];
-    ctx.font = `400 40px ${TITLE}`;
+    ctx.font = `400 50px ${TITLE}`;
     const gw = Math.min(ctx.measureText(greet).width + 110, CW);
-    fitFont(ctx, greet, 400, TITLE, 40, gw - 110);
+    fitFont(ctx, greet, 400, TITLE, 50, gw - 110);
     ctx.save();
     ctx.translate(W / 2, 1180);
     ctx.rotate((-2 * Math.PI) / 180);
@@ -475,7 +475,7 @@
     ctx.restore();
 
     /* footer: site URL */
-    ctx.font = `400 24px ${TITLE}`;
+    ctx.font = `400 32px ${TITLE}`;
     ctx.textAlign = 'center';
     ctx.fillStyle = gold ? C.ink : st.footer;
     ctx.fillText(SITE.label, W / 2, H - 26);

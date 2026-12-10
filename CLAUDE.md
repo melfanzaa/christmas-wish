@@ -14,7 +14,9 @@ Deadline: live by 17 Dec 2026.
 
 ## Look: "Christmas game cabinet" (UI) + "Christmas trading card" (result card)
 - Colors: green #14573A, red #C8322B, cream #F6EBCF, pink #F39AB0, mustard #E9A93A, ink #1E1A17
-- Type: Tiny5 everywhere (UI, card, share images). One pixel = size/8, so use sizes in steps of 8 (16, 24, 32, 48) where you can. No text shadows.
+- Type: Jersey 15 for all text (UI, card, share images): pixel style but easy to read. Tiny5 only for the "Xmas Arcade" sign.
+  On the site, Jersey 15 is only 27px or 54px (its 27-unit pixel grid, so edges stay sharp), with 1px letter spacing
+  (2px at 54). Tiny5 sizes are steps of 8. No text shadows.
 - The page is a game machine: arcade marquee ("Xmas Arcade"), a dark CRT screen where the quiz runs, and a handheld control deck
   (D-pad moves a cursor, A selects, B goes back; arrow keys and Escape do the same).
 - Pixel buttons and panels are 9-slice SVGs from `python3 tools/make-ui.py` (`assets/ui/`). Buttons have an up and a down image,

@@ -22,7 +22,8 @@
   --on-window: var(--ink);            /* 14.6:1 on cream */
   --focus: var(--cream);
 
-  --font: "Tiny5", ui-monospace, monospace;
+  --font: "Jersey 15", ui-monospace, monospace;     /* readable pixel text */
+  --font-sign: "Tiny5", ui-monospace, monospace;    /* marquee only */
   --ease-out: cubic-bezier(.23, 1, .32, 1);
   --gutter: 16px;
 }
@@ -39,14 +40,17 @@ body {
   margin: 0;
   min-height: 100dvh;
   color: var(--on-screen);
-  font: 400 1.125rem/1.3 var(--font);     /* 18 */
+  /* Jersey 15 is drawn on a 27-unit grid: at 27px (or 54px) every font pixel lands on whole
+     screen pixels at 1x, 2x and 3x, so letters stay sharp. Other sizes smear the edges. */
+  font: 400 1.6875rem/2.25rem var(--font);   /* 27 / 36 */
+  letter-spacing: 1px;                       /* one font pixel: opens up the tight spacing */
   background: var(--night) url(../assets/ui/snow.svg) 0 0 / 128px 128px;
   image-rendering: pixelated;
   -webkit-tap-highlight-color: transparent;
 }
 
 img { display: block; image-rendering: pixelated; }
-button, input { font: inherit; color: inherit; }
+button, input { font: inherit; letter-spacing: inherit; color: inherit; }
 button { -webkit-touch-callout: none; }
 [hidden] { display: none !important; }
 
@@ -89,9 +93,10 @@ button { -webkit-touch-callout: none; }
 }
 .marquee-text {
   margin: 4px 0;
+  font-family: var(--font-sign);
   font-size: 2rem;                /* 32 */
   line-height: 1;
-  letter-spacing: .06em;
+  letter-spacing: 2px;             /* whole pixels keep Tiny5 sharp */
   text-transform: uppercase;
   color: var(--cream);
 }
@@ -138,7 +143,7 @@ button { -webkit-touch-callout: none; }
   gap: 12px;
   min-height: 44px;
   padding: 2px 0 0;
-  font-size: 1rem;
+  line-height: 2rem;
   color: var(--on-bezel-soft);
 }
 .now-playing {
@@ -182,8 +187,7 @@ button { -webkit-touch-callout: none; }
   border-image: var(--img) 4 5 4 5 fill / 16px 20px stretch;
   background: none;
   color: var(--ink);
-  font-size: 1.375rem;             /* 22 */
-  line-height: 1.1;
+  line-height: 2rem;               /* 32 */
   text-align: center;
   cursor: pointer;
   user-select: none;
@@ -239,7 +243,7 @@ button { -webkit-touch-callout: none; }
 
 .hint {
   margin: 2px 0 10px;
-  font-size: 1rem;
+  line-height: 2rem;
   color: var(--on-screen-soft);
 }
 
@@ -248,7 +252,6 @@ button { -webkit-touch-callout: none; }
   min-height: 60px;
   margin: 0;
   padding: 0 6px;
-  font-size: 1.5rem;               /* 24: never below 16 on touch */
   color: var(--ink);
   background: none;
   border: 12px solid transparent;
@@ -262,7 +265,7 @@ button { -webkit-touch-callout: none; }
 
 .error {
   margin: 8px 0 0;
-  font-size: 1rem;
+  line-height: 2rem;
   color: var(--on-screen-danger);
 }
 
@@ -313,12 +316,12 @@ button { -webkit-touch-callout: none; }
   line-height: 1;
 }
 .title span { display: block; }
-.title-sm { font-size: 1.5rem; color: var(--on-screen); }           /* 24 */
+.title-sm { font-size: 1.6875rem; line-height: 2.25rem; color: var(--on-screen); }   /* 27 */
 .title-lg {
   margin: 6px 0;
-  font-size: 3rem;                                                   /* 48 */
+  font-size: 3.375rem;             /* 54: two screen pixels per font pixel */
   color: var(--on-screen-accent);
-  letter-spacing: .02em;
+  letter-spacing: 2px;
 }
 
 .lead {
@@ -354,8 +357,7 @@ button { -webkit-touch-callout: none; }
   margin: 0;
   padding: 4px 6px;
   font-weight: 400;
-  font-size: 1.5rem;               /* 24 */
-  line-height: 1.2;
+  line-height: 2rem;
   text-wrap: balance;
 }
 .question:focus { outline: none; }
@@ -370,8 +372,7 @@ button { -webkit-touch-callout: none; }
 .answer {
   justify-content: flex-start;
   width: 100%;
-  font-size: 1.25rem;              /* 20 */
-  line-height: 1.2;
+  line-height: 1.875rem;           /* 30 */
   text-align: start;
 }
 .answer .label-text { flex: 1; min-width: 0; overflow-wrap: break-word; }
@@ -406,8 +407,7 @@ button { -webkit-touch-callout: none; }
 .reveal-status {
   margin: 0;
   min-height: 2.4em;               /* holds two lines so nothing jumps */
-  font-size: 1.625rem;             /* 26 */
-  line-height: 1.2;
+  line-height: 2rem;
   text-wrap: balance;
 }
 
@@ -432,8 +432,7 @@ button { -webkit-touch-callout: none; }
 
 .actions { display: flex; flex-direction: column; gap: 10px; }
 
-.copy-fallback { display: flex; flex-direction: column; gap: 8px; padding: 4px; font-size: 1rem; }
-.copy-fallback .field { font-size: 1rem; }
+.copy-fallback { display: flex; flex-direction: column; gap: 8px; padding: 4px; }
 
 /* ---------- control deck ---------- */
 
@@ -495,7 +494,6 @@ button { -webkit-touch-callout: none; }
   padding: 0 0 8px;
   border: 0;
   background: var(--img) 0 0 / 64px 64px no-repeat;
-  font-size: 1.5rem;
   line-height: 1;
   cursor: pointer;
 }
@@ -515,7 +513,7 @@ button { -webkit-touch-callout: none; }
 }
 .jukebox::backdrop { background: rgb(5 16 12 / .78); }
 
-.jukebox-title { margin: 0; font-size: 1.75rem; font-weight: 400; line-height: 1.1; }
+.jukebox-title { margin: 0; font-size: 3.375rem; font-weight: 400; line-height: 1; letter-spacing: 2px; }
 .jukebox .hint { margin: 4px 0 12px; color: #5A4F45; }   /* 6.7:1 on cream */
 
 .songs { display: flex; flex-direction: column; gap: 4px; }
@@ -526,7 +524,7 @@ button { -webkit-touch-callout: none; }
   gap: 12px;
   min-height: 48px;
   padding: 0 12px;
-  font-size: 1.25rem;
+  line-height: 1.875rem;
   cursor: pointer;
 }
 .song:has(input:checked) { background: var(--mustard); }
@@ -568,7 +566,6 @@ button { -webkit-touch-callout: none; }
 
 @media (max-width: 359px) {
   .display { padding-inline: 12px; }
-  .title-lg { font-size: 2.5rem; }
   .ab { width: 124px; }
   .ab-a { left: 60px; }
 }
