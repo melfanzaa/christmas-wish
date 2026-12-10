@@ -1,0 +1,7 @@
+# Inspiration images by other artists: keep local, never publish.
+references/
+
+# Local tooling and OS files
+.claude/
+.DS_Store
+__pycache__/

@@ -1,0 +1,95 @@
+# What's Your Christmas Personality?
+
+A mobile-first, 6-question quiz with a shareable result card. UI copy in simple English.
+Deadline: live by 17 Dec 2026.
+
+## Tech
+- Static HTML, CSS, vanilla JS. No server, no database, no tracking. Hosted on GitHub Pages.
+- Relative asset paths (must work under a GitHub Pages subfolder).
+- Open Graph URLs are absolute, based on the final GitHub Pages URL (set once in `js/data.js` → `SITE`).
+- `index.html` is the only page to edit. `python3 tools/make-pages.py` writes its OG tags and generates
+  `elf/`, `reindeer/`, `santa/`, `grouch/` from it. Re-run after changing `index.html` or `SITE.url`.
+- Share images (1200x630) live in `assets/og/`, drawn by `dev/og.html`; re-render with `sh tools/make-og.sh`.
+- Challenge links are built from where the site is served (not `SITE.url`), so they work locally too.
+
+## Look: "Christmas trading card"
+- Colors: green #14573A, red #C8322B, cream #F6EBCF, pink #F39AB0, mustard #E9A93A, ink #1E1A17
+- Titles: Pixelify Sans. Body: DM Sans.
+- Retro, semi-pixelated: pixel art only on characters, icons, borders and titles.
+- Wavy frames and sticker badges. See `references/` (inspiration only, do not copy artwork).
+- No copyrighted characters (no Grinch, no Mario, etc.).
+
+## Flow
+1. Welcome: a neutral elf waving, name input (required, max 12 chars), Start button. Animation never blocks typing.
+2. Quiz: one question per screen, tap to advance, back button, 6 Christmas lights as progress.
+3. Reveal: a gift box shakes for about 2s, then the character pops out.
+4. Result card.
+5. Actions: "Save card" (primary, PNG made in the browser), "Challenge a friend" (Web Share API, copy-link fallback), "Play again" (text link).
+
+## Challenge loop
+- Pages `/elf/`, `/reindeer/`, `/santa/`, `/grouch/`, each with its own OG image.
+- Shared link `/elf/?from=Name` shows Welcome with "Name got Chaos Elf. What are you?"
+- Treat the name as plain text, never HTML (use `textContent`, never `innerHTML`).
+
+## Characters
+A = The Chaos Elf (`elf`), B = The Cozy Reindeer (`reindeer`), C = The Secret Santa (`santa`), D = The Grumpy Grouch (`grouch`).
+Placeholder looks: Elf = wild hair, huge grin, holding a messy gift. Reindeer = sleepy smile, scarf, cocoa (dark nose, not red).
+Secret Santa = person in a Santa hat, winking, gift hidden behind the back. Grouch = frowning snowman in earmuffs with its own rain cloud.
+Pixel art, thick outline, half body. Placeholder sprites live in `assets/characters/` so they can be swapped
+(same file name; SVG or PNG; PNGs are drawn without smoothing). `tools/make-sprites.py` regenerates the placeholders.
+
+## Question bank
+6 themes, 3 variants each. Pick one variant per theme, shuffle the answer order on screen.
+Answers are listed as A / B / C / D.
+
+Christmas Eve
+- It's December 24th. You are... wrapping gifts in panic / already in pajamas / delivering a surprise / asking why it's so loud
+- It's 11 PM on Christmas Eve. You're... still decorating / half asleep under a blanket / sneaking gifts under the tree / wearing earplugs
+- Your Christmas Eve plan? Say yes to everything / movie and hot cocoa / visit someone who's alone / go to bed early
+
+Gifts
+- Your gift style? Bought 10 minutes ago / something warm / secretly noted since June / "Here's cash."
+- You get a weird gift. You... wear it immediately / say it's cozy / plan a better one for them / ask for the receipt
+- Your wrapping skills? Tape everywhere / soft paper, big bow / perfect, with a hidden note / the shop bag is fine
+
+Party
+- At the Christmas party, you're... starting a game / near the food / quietly helping / checking the time
+- Your party job? Hype person / cookie taster / cleaning up before anyone asks / guarding the exit
+- Someone says "group photo!" You... jump in front / sit with your drink / offer to take it / disappear
+
+Music
+- A Christmas song starts. You... sing too loud / hum softly / add it to a friend's playlist / skip
+- Pick a soundtrack. Remixed carols / slow jazz / your friend's favorite / silence
+- Carolers knock. You... join them / listen with a warm mug / hand them snacks / turn off the lights
+
+Decorations
+- Your decorations? All of them, at once / soft warm lights / decorating a friend's desk / what decorations?
+- Your tree looks like... a glitter explosion / a warm hug / full of friends' memories / it's still in the box
+- Pick one item. Confetti cannon / fluffy socks / blank gift tags / "Do Not Disturb" sign
+
+Wish
+- Your holiday wish? More chaos / a long nap / happy friends / January
+- Santa gives you one thing. A party that never ends / a week in bed / gifts for everyone you love / peace and quiet
+- Next Christmas should be... bigger / slower / kinder / shorter
+
+## Scoring
+- Most picks wins; on a tie, the later answer wins.
+- Four stats (Chaos, Cozy, Giving, Grump): 40 + 10 × number of picks for that type.
+
+## Result card (1080x1350)
+Type name, player name, large character (about half the card), four stats, one funny line,
+a Christmas greeting, small site URL.
+- Variations: 3 color/frame styles, 3 funny lines and 3 greetings per character (kind and playful).
+- Rare "Golden" card (about 1 in 20): gold frame and sparkle.
+- Variations come from a hash of name + question IDs + answers, so identical input gives an identical card.
+- The card is drawn on a canvas (`js/card.js`), so what you see is exactly the PNG that gets saved.
+
+## Quality
+Readable contrast, tap targets at least 44px, respect `prefers-reduced-motion`, wait for fonts before exporting the PNG.
+
+## Build order (stop after each step and show a preview)
+1. Chaos Elf result card
+2. Welcome, quiz, reveal
+3. Other three characters and all variations
+4. Save and share
+5. Deploy (ask before pushing anything)
