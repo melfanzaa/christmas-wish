@@ -5,6 +5,9 @@
 <script src="../js/data.js"></script><script src="../js/story.js"></script>
 <script>
 const q=new URLSearchParams(location.search),w=+(q.get('w')||356),h=+(q.get('h')||548),n=+(q.get('n')||0),S=XMAS.story;
+S.dress(0);
+const one=(i,picks,t,r)=>{const d=document.createElement('div');d.style.cssText=`width:${w}px;height:${h}px`;const c=document.createElement('canvas');d.append(c);document.body.append(d);S.mount(c);S._at(i,picks,t,r,+(q.get('f')||170))};
+for(const [t,r] of [[900,-1],[3400,-1],[5200,700],[6200,2600],[9000,2600]])one('hello',[],t,r);
 const pick=(i,k)=>{const l=XMAS.QUESTIONS[i].a[k],o=l[n%l.length];return{...(o.t?o:{t:o}),type:'ABCD'[k]}};
 for(let i=0;i<5;i++)for(let k=-1;k<4;k++){const d=document.createElement('div');d.style.cssText=`width:${w}px;height:${h}px`;const c=document.createElement('canvas');d.append(c);document.body.append(d);
  S.mount(c);const picks=[0,1,2,3,4].map(j=>pick(j,k<0?1:k));S._at(i,picks,k<0?2600:9000,k<0?-1:2300,+(q.get('f')||170));}

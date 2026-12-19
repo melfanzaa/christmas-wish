@@ -28,7 +28,7 @@
 .is-3d .host,
 .is-3d .lead { display: none; }
 
-/* Welcome: the machine fills the view, the form sits at the bottom. */
+/* Welcome: the machine fills the view, Start sits at the bottom. */
 .is-3d:not([data-screen="quiz"]) .display {
   position: relative;
   min-height: 100svh;
@@ -43,26 +43,9 @@
   position: absolute; width: 1px; height: 1px;
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
 }
-.is-3d .start {
-  width: 100%;
-  max-width: 420px;
-  margin: 0;
-  padding: 4px 4px 0;
-  border: 12px solid transparent;
-  border-image: url(../assets/ui/panel-bezel.svg) 3 fill / 12px stretch;
-  pointer-events: auto;
-}
-.is-3d .start .px { margin-top: 12px; }
-.is-3d .start .hint {
-  position: absolute; width: 1px; height: 1px; margin: 0;
-  overflow: hidden; clip: rect(0 0 0 0);
-}
-
-/* Wide screens: words on the left, machine on the right. */
-@media (min-width: 900px) {
-  .is-3d #welcome { justify-content: center; align-items: flex-start; gap: 24px; width: 420px; margin-left: max(48px, 12vw); }
-  .is-3d .challenge { margin: 0; align-self: flex-start; }
-}
+.is-3d .start { width: 100%; max-width: 360px; margin: 0; pointer-events: auto; }
+.is-3d .start .px { margin-top: 0; }
+@media (min-width: 900px) { .is-3d .challenge { align-self: center; max-width: 560px; } }
 
 /* Docked: the page's screen lies exactly on the machine's screen. */
 .is-3d[data-screen="quiz"] .display {
@@ -94,6 +77,9 @@
 .is-3d .quiz-top button { visibility: hidden; }
 .is-3d #quiz { justify-content: center; }
 .is-3d .q-panel { gap: 10px; }
+.is-3d #quiz[data-mode="hello"] { min-height: 0; }
+.is-3d .greeter { width: 124px; height: min(112px, (var(--sh) - 334px) / 2); margin-left: -62px; }
+.is-3d .greeter img { width: 124px; }
 .is-3d .answers { gap: 6px; }
 .is-3d .answer { position: relative; }
 .is-3d .answer .tick { position: absolute; right: 0; }   /* no reserved slot, so more answers fit on one line */
@@ -153,6 +139,13 @@
   .is-3d .question { line-height: 1.875rem; padding-block: 0; }
   .is-3d .tale { min-height: 116px; line-height: 1.875rem; padding-block: 0; }
   .is-3d .chapter { margin-top: 4px; }
+  .is-3d .greeter { width: 88px; height: min(76px, (var(--sh) - 276px) / 2); margin-left: -44px; }
+  .is-3d .greeter img { width: 88px; }
+  .is-3d .profile-card { padding: 0 4px; border-width: 8px 12px; }
+  .is-3d .profile-title, .is-3d .profile-card .label, .is-3d .profile-card .error { line-height: 1.75rem; margin: 0; }
+  .is-3d .profile-card .field { min-height: 48px; border-width: 8px 10px; }
+  .is-3d .outfit { margin: 4px 0; }
+  .is-3d .profile-card .px { min-height: 52px; border-block-width: 12px; }
   .is-3d .wish .label { line-height: 1.75rem; }
   .is-3d .wish .field { min-height: 44px; line-height: 1.75rem; }
   .is-3d .wish .label + .field { margin-top: 0; }

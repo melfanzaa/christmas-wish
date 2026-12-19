@@ -1,4 +1,4 @@
-/* Flow: welcome → 5 chapters (a scene, a question, what the answer changes) → edit the wish → gift reveal → wish card. */
+/* Flow: welcome → the letter room (name and coat) → 5 chapters (a scene, a question, what the answer changes) → edit the wish → gift reveal → wish card. */
 (function () {
   const { ROOT, KEEPERS, QUESTIONS, LEADS, pickScene, pickThing, say, makeWish, wishCard, audio, story } = window.XMAS;
   const sfx = (name) => audio.sfx(name);
@@ -59,35 +59,14 @@
       banner.hidden = false;
     }
 
-    const form = $('start-form');
-    const input = $('name');
-    const error = $('name-error');
-
-    function setError(on) {
-      error.hidden = !on;
-      input.setAttribute('aria-invalid', on ? 'true' : 'false');
-      input.setAttribute('aria-describedby', on ? 'name-hint name-error' : 'name-hint');
-    }
-
-    input.addEventListener('input', () => { if (!error.hidden && cleanName(input.value)) setError(false); });
-    form.addEventListener('submit', async (e) => {
+    $('start-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       if (state.busy) return;
-      const name = cleanName(input.value);
-      if (!name) {
-        sfx('error');
-        setError(true);
-        input.focus();
-        return;
-      }
-      setError(false);
-      state.name = name;
       sfx('start');
       if (audio.musicWanted && !audio.playing) audio.play(audio.songId);
       if (document.documentElement.classList.contains('is-3d')) {
-        // Clear the form out of the way before the camera moves in.
+        // Clear the button out of the way before the camera moves in.
         state.busy = true;
-        input.blur();
         const out = $('welcome').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, easing: 'ease-out', fill: 'both' });
         await out.finished;
         out.cancel();
@@ -95,6 +74,85 @@
       }
       startQuiz();
     });
+  }
+
+  /* ---------- the letter room: name and coat ---------- */
+
+  function initProfile() {
+    const input = $('name'), error = $('name-error'), hero = $('hero'), coats = $('coats');
+
+    function setError(on) {
+      error.hidden = !on;                    // takes the label's line, so the card keeps its size
+      $('name-label').classList.toggle('sr-only', on);
+      input.setAttribute('aria-invalid', on ? 'true' : 'false');
+      input.setAttribute('aria-describedby', on ? 'name-hint name-error' : 'name-hint');
+    }
+    const hop = () => {
+      if (!reduceMotion.matches) hero.animate([{ translate: '0 0' }, { translate: '0 -8px' }, { translate: '0 0' }], { duration: 240, easing: 'steps(4, end)' });
+    };
+    const wear = (n) => {
+      state.coat = n;
+      story.dress(n, hero);
+      [...coats.children].forEach((b, i) => b.setAttribute('aria-pressed', i === n ? 'true' : 'false'));
+    };
+    story.coats.forEach((c, n) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'coat'; b.style.setProperty('--coat', c.B);
+      b.setAttribute('aria-label', `${c.name} coat`);
+      b.addEventListener('click', () => { sfx('move'); wear(n); hop(); });
+      coats.append(b);
+    });
+    wear(0);
+
+    input.addEventListener('input', () => { sfx('type'); hop(); if (!error.hidden && cleanName(input.value)) setError(false); });
+    $('profile').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (state.busy) return;
+      const name = cleanName(input.value);
+      if (!name) { sfx('error'); setError(true); input.focus(); return; }
+      setError(false);
+      state.name = name;
+      state.busy = true;
+      input.blur();                          // close the phone keyboard
+      sfx('select');
+      const card = $('profile');
+      await animate(card, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-12px)' }], { duration: 150 });
+      stageMode('tale');
+      card.getAnimations().forEach((a) => a.cancel());
+      $('chapter').hidden = true;
+      story.react({});
+      setTimeout(() => sfx('next'), 1300);   // the bag lands on their back
+      await tell(story.hello.after(name), 2200);
+      state.index = 0;
+      state.busy = false;
+      $('chapter').classList.remove('is-sign');
+      openChapter();
+    });
+  }
+
+  // asking: skip the elf's line and go straight to the card (coming back from chapter one).
+  async function openHello(asking = false) {
+    state.index = -1;
+    updateLights();
+    if (!asking) {
+      stageMode('tale');
+      $('chapter').textContent = story.hello.title;
+      $('chapter').classList.add('is-sign');
+      tale.full = story.hello.text; setTale(0);
+    }
+    story.show('hello', [], asking ? 0 : taleFloor());
+    if (!asking) {
+      await docked();
+      if ($('quiz').hidden || state.index !== -1) return;
+      story.show('hello', [], taleFloor());
+      if (!(await tell(story.hello.text))) return;
+    }
+    stageMode('hello');
+    // On a phone the keyboard would cover the room at once, so let the player tap the field.
+    (onPhone ? $('profile-title') : $('name')).focus({ preventScroll: true });
+    const card = $('profile');
+    await animate(card, [{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 300 });
+    card.getAnimations().forEach((a) => a.cancel());
   }
 
   /* ---------- quiz ---------- */
@@ -113,7 +171,7 @@
     buildLights();
     document.activeElement?.blur();
     show('quiz');
-    openChapter();
+    openHello();
   }
 
   /* ---------- the story ---------- */
@@ -170,7 +228,8 @@
   function stageMode(mode) {                 // tale: the scene is clear. ask: it steps back behind the question.
     $('quiz').dataset.mode = mode;
     const asking = mode !== 'tale';
-    $('q-panel').hidden = !asking;
+    $('profile').hidden = mode !== 'hello';
+    $('q-panel').hidden = !asking || mode === 'hello';
     $('tale').hidden = asking;
     $('chapter').hidden = asking;
   }
@@ -260,7 +319,7 @@
     const bar = $('lights');
     document.dispatchEvent(new CustomEvent('xmas:progress', { detail: n }));
     bar.setAttribute('aria-valuenow', String(n));
-    bar.setAttribute('aria-valuetext', `Step ${n} of ${STEPS}`);
+    bar.setAttribute('aria-valuetext', n ? `Step ${n} of ${STEPS}` : 'Not started');
   }
 
   const TICK = '<svg class="tick" viewBox="0 0 9 6" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M7 0h2v1H7zM6 1h2v1H6zM5 2h2v1H5zM0 3h2v1H0zM4 3h2v1H4zM1 4h4v1H1zM2 5h2v1H2z"/></svg>';
@@ -298,7 +357,7 @@
       list.append(btn);
     });
 
-    $('back').setAttribute('aria-label', state.index === 0 ? 'Back to start' : 'Previous question');
+    $('back').setAttribute('aria-label', state.index === 0 ? 'Back to your name' : 'Previous question');
     updateLights();
   }
 
@@ -398,11 +457,13 @@
     if (state.busy) return;
     sfx('back');
     if (tale.go) tale.cancel();
-    if (state.index === 0) {
+    if (state.index < 0) {
+      story.stop();
       show('welcome');
-      $('name').focus();
+      focusStart();
       return;
     }
+    if (state.index === 0) { openHello(true); return; }
     state.busy = true;
     state.index -= 1;
     const wasTale = $('quiz').dataset.mode === 'tale';
@@ -724,11 +785,12 @@
     }
   }
 
+  const focusStart = () => document.querySelector('#start-form button').focus({ preventScroll: true });
+
   async function playAgain() {
     sfx('select');
     show('welcome');
-    $('name').value = state.name;
-    $('name').focus();
+    focusStart();
   }
 
   /* ---------- game controls: D-pad, A, B, keyboard ---------- */
@@ -899,6 +961,7 @@
 
   initStory();
   initWelcome();
+  initProfile();
   initWish();
   initControls();
   initAudio();

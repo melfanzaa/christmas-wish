@@ -333,18 +333,17 @@ class Stage {
 
   // Put the whole machine in the space the form leaves free.
   frameWelcome() {
-    const wide = this.vw >= 900;
     const form = $('#start-form').getBoundingClientRect();
     const banner = $('#challenge').getBoundingClientRect();
-    const top = banner.height && !wide ? banner.bottom + 6 : 12;
-    const bottom = wide || !form.height ? this.vh - 36 : form.top + 10;   // the snow runs under the form
+    const top = banner.height ? banner.bottom + 6 : 12;
+    const bottom = !form.height ? this.vh - 36 : form.top - 6;
     if (!form.height && this.home) return;                                // not on the welcome screen: keep the last framing
     const h = this.dim.top + 0.75;
     const px = Math.max(220, bottom - top) / h;                           // CSS px per unit
     this.home = {
       dist: this.vh / px / 2 / tan,
       look: new THREE.Vector3(0, h / 2 - 0.2, -0.4),
-      ox: this.vw / 2 - (wide ? this.vw * 0.66 : this.vw / 2),
+      ox: 0,
       oy: this.vh / 2 - (top + bottom) / 2,
     };
   }

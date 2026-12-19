@@ -36,7 +36,10 @@ Deadline: live by 17 Dec 2026.
 - The flat cabinet (`css/style.css` alone) is the fallback: reduced motion, no WebGL, windows under 600px tall, or `?flat`. Keep both working.
 
 ## Flow
-1. Welcome: a neutral elf waving, name input (required, max 12 chars), Start button. Animation never blocks typing.
+1. Welcome: the machine, a neutral elf waving, and only a Start button. Then "The letter": a busy little letter room (`room()` in `js/story.js`)
+   where the elf says one last wish has no name on it. A tap shows the profile card, exactly in the middle of the screen: name (required, max 12 chars)
+   and one of 5 coats (`COATS`), which the player wears through the whole story. The elf hands over the bag, and chapter one starts.
+   Keep the room busy at the edges and calm behind the card.
 2. "The Last Wish": five chapters (snow, window, door, road, star). Each opens with a pixel scene, its title and one line; a tap shows
    the question (leave, do, who, plan, feel); the answer then changes the scene, with one more line that goes on by itself.
    Back button, 6 Christmas lights, one per chapter (the sixth is the wish). The story is told as "I", like the wish.

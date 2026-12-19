@@ -62,13 +62,7 @@
           </div>
           <h1 class="title" id="welcome-title"><span class="title-sm">Make a</span> <span class="title-lg">Christmas</span> <span class="title-sm">wish</span></h1>
           <p class="lead">A small Christmas story. One wish for 2027.</p>
-          <form class="start" id="start-form" novalidate>
-            <label class="label" for="name">Player name</label>
-            <p class="hint" id="name-hint">Up to 12 characters. It goes on your card.</p>
-            <input class="field" id="name" name="name" type="text" maxlength="12"
-                   autocomplete="given-name" autocapitalize="words" spellcheck="false" enterkeyhint="go"
-                   aria-describedby="name-hint" required>
-            <p class="error" id="name-error" hidden>Type your name to start.</p>
+          <form class="start" id="start-form">
             <button class="px px-red btn-block" type="submit" data-primary>Start</button>
           </form>
         </section>
@@ -80,12 +74,36 @@
               <svg viewBox="0 0 4 7" width="12" height="21" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M3 0h1v7H3zM2 1h1v5H2zM1 2h1v3H1zM0 3h1v1H0z"/></svg>
             </button>
             <div class="lights" id="lights" role="progressbar" aria-label="Wish progress"
-                 aria-valuemin="1" aria-valuemax="6" aria-valuenow="1" aria-valuetext="Step 1 of 6"></div>
+                 aria-valuemin="0" aria-valuemax="6" aria-valuenow="1" aria-valuetext="Step 1 of 6"></div>
           </div>
           <!-- "The Last Wish": the scene lies behind everything; a chapter opens with its title and one line. -->
           <div class="story" id="story" aria-hidden="true"><canvas id="story-canvas"></canvas></div>
           <h2 class="chapter" id="chapter" hidden></h2>
           <button class="tale window" id="tale" type="button" data-primary hidden><span id="tale-text"></span><span class="tale-next" aria-hidden="true"></span></button>
+          <!-- The letter room: who the last wish is for. The elf leans over the top of the card. -->
+          <form class="profile" id="profile" novalidate hidden>
+            <div class="greeter" aria-hidden="true">
+              <img src="assets/characters/host-1.svg" alt="" width="228" height="216">
+              <img src="assets/characters/host-2.svg" alt="" width="228" height="216">
+            </div>
+            <div class="profile-card window">
+              <h2 class="profile-title" id="profile-title" tabindex="-1">Whose wish is it?</h2>
+              <label class="label" id="name-label" for="name">My name is</label>
+              <p class="error" id="name-error" hidden>The elf needs a name.</p>
+              <input class="field" id="name" name="name" type="text" maxlength="12"
+                     autocomplete="given-name" autocapitalize="words" spellcheck="false" enterkeyhint="go"
+                     aria-describedby="name-hint" required>
+              <p class="sr-only" id="name-hint">Up to 12 characters. It goes on your card.</p>
+              <div class="outfit">
+                <canvas class="hero" id="hero" width="11" height="17" aria-hidden="true"></canvas>
+                <div class="outfit-pick">
+                  <p class="label" id="coat-label">My coat</p>
+                  <div class="coats" id="coats" role="group" aria-labelledby="coat-label"></div>
+                </div>
+              </div>
+              <button class="px px-red btn-block" type="submit" data-primary>That’s me!</button>
+            </div>
+          </form>
           <div class="q-panel" id="q-panel">
             <h2 class="question window" id="q-text" tabindex="-1"></h2>
             <div class="answers" id="answers" role="group" aria-labelledby="q-text"></div>

@@ -1,4 +1,4 @@
-/* "The Last Wish": five small pixel scenes behind the questions, one per chapter.
+/* "The Last Wish": the letter room, where the player says who they are, then five small pixel scenes, one per chapter.
    Everything is drawn from code on a small canvas (1 drawn pixel = 3 CSS px), about 15 times a second.
    show(i, picks) starts a scene; react(pick) plays what the answer changes. Try them all at dev/story.html. */
 (function () {
@@ -7,11 +7,25 @@
   // What the narrator says. `after` follows the answer; every answer has to read well in it.
   const low = (o) => o.t.charAt(0).toLowerCase() + o.t.slice(1);
   const CHAPTERS = [
-    { title: 'The snow', text: 'Christmas Eve. One last wish is waiting out there. But my bag is so heavy…', after: (p) => `I put it down in the snow. Goodbye, ${low(p)}.` },
+    { title: 'The snow', text: 'It’s so quiet out here. But my bag is heavy. What’s in it?', after: (p) => `I put it down in the snow. Goodbye, ${low(p)}.` },
     { title: 'The window', text: 'Much lighter now. Look, a house! And one warm window.', after: (p, say) => `The lights come on. This Christmas, I will ${say(p)}.` },
     { title: 'The door', text: 'The door opens, and the light falls on the snow.', after: (p, say) => `I walk on ${say(p)}.` },
     { title: 'The road', text: 'Past the trees, a long road starts. The sign says 2027.', after: (p, say) => `The road lights up. In 2027, I will ${say(p)}.` },
     { title: 'The star', text: 'At the top of the hill, one star starts to fall…', after: (p, say) => `I catch it! And I feel ${say(p)}.` },
+  ];
+
+  // Before chapter one: an elf in the letter room asks who the last wish is for.
+  const HELLO = {
+    title: 'The letter', text: '“Psst! It’s almost midnight, and one last wish has no name on it.”',
+    after: (name) => `“Hi, ${name}! Take this bag. Your wish is out in the snow.”`,
+  };
+  // The player's coat, hat and scarf, worn all through the story.
+  const COATS = [
+    { name: 'Blue', R: '#D8392F', B: '#3F74B5', M: '#F0B040' },
+    { name: 'Pink', R: '#F6EBCF', B: '#F08CA8', M: '#8E4FA8' },
+    { name: 'Gold', R: '#2F9E6A', B: '#E9A93A', M: '#D8392F' },
+    { name: 'Purple', R: '#E9A93A', B: '#7A5CC0', M: '#F39AB0' },
+    { name: 'White', R: '#3F74B5', B: '#EDE6D6', M: '#D8392F' },
   ];
 
   /* ---------- little pictures ---------- */
@@ -40,6 +54,12 @@
     kid: { R: '#E9A93A', B: '#4FB3D9', M: '#D8392F', S: '#EDBB94', tall: -2 },
     missed: { R: '#F6EBCF', B: '#D8392F', M: '#8FD0B4', S: '#EDBB94', tall: 2 },
   };
+  const ELF = [
+    '..........Y..', '.......GGG...', '.....GGGGG...', '....GGGGGG...', '...GGGGGGG...', '...WWWWWWW...', '...SSSSSSS...', '.SSSKSSSKSSS.',
+    '...PSSSSSP...', '...SSKKKSS...', '....SSSSS....', '...RRRRRRR...', '..GGGGYGGGG..', '.GGGGGGGGGGG.', '.GG.GGYGG.GG.', '.SS.GGGGG.SS.', '....GGGGG....',
+  ];
+  const ELF_COLORS = { Y: '#F0B040', G: '#2F9E6A', W: '#F6F1E4', S: '#F2C29E', K: '#1E1A17', P: '#F08CA8', R: '#D8392F' };
+  const CAT = [['..........E.E', '.........EEEE', '..EEEEEE.EKEK', '.EEEEEEEEEEPE', 'EEEeEEeEEEEE.', 'EEEEEEEEEEE..', '.eeeeeeeeee..'], ['..........E.E', '.........EEEE', 'E.EEEEEE.EEEE', 'EEEEEEEEEEEPE', '.EEeEEeEEEEE.', '.EEEEEEEEEE..', '.eeeeeeeeee..']];
   const PARTY = {
     'New friends': ['friendA', 'friendB'], 'Everyone I know': ['friendC', 'mom', 'friendA', 'friendB'],
     'My family': ['mom', 'dad', 'kid'], 'My favorite people': ['friendD', 'friendB'],
@@ -205,6 +225,76 @@
 
   /* ---------- the five scenes: t = ms since it opened, r = ms since the answer (-1 before) ---------- */
 
+  // The letter room. Busy at the edges (train, fire, parcels), calm in the middle, where the card goes.
+  function room(t, r) {
+    box(0, 0, W, G, '#1F4A3B'); for (let x = 3; x < W; x += 8) box(x, 0, 3, G, '#245444');
+    box(0, G, W, H - G, '#7A4E2E'); for (let y = G + 5; y < H; y += 6) box(0, y, W, 1, '#643D22'); for (let k = 0; k < 18; k++) box(rnd(k) * W, G + 6 * Math.floor(rnd(k + 9) * (H - G) / 6), 1, 5, '#643D22');
+    box(0, G - 2, W, 3, '#5A341F');
+
+    // A garland along the ceiling, and paper stars on strings
+    for (let x = 0; x < W; x++) { const y = 3 + Math.round(3 * Math.abs(Math.sin((x / W) * Math.PI * 3))); box(x, y, 1, 3 + (x % 3 === 0), x % 2 ? '#2B8F5B' : '#1F7A4C'); }
+    for (let k = 0; k < Math.floor(W / 9); k++) { const x = 4 + k * 9, y = 5 + Math.round(3 * Math.abs(Math.sin((x / W) * Math.PI * 3))), on = (k + Math.floor(t / 500)) % 4; if (on) { g.globalAlpha = 0.2; box(x - 1, y - 1, 4, 4, BULBS[k % 5]); g.globalAlpha = 1; } box(x, y, 2, 2, on ? BULBS[k % 5] : '#3B5A4E'); }
+    const high = G - 96;
+    [[8, 14], [W - 9, 23]].forEach(([x, drop], k) => {
+      const y = high > 4 ? drop : 9, sx = x + Math.round(Math.sin(t / 900 + k * 2) * 1.4);
+      for (let j = 6; j < y; j += 2) box(x + (sx - x) * (j / y), j, 1, 1, '#F6EBCF');
+      const c = ['#F0B040', '#F39AB0'][k]; box(sx - 3, y + 2, 7, 2, c); box(sx - 1, y, 3, 7, c); box(sx - 2, y + 4, 5, 2, c);
+    });
+    if (high > 4) {                                     // the clock: five to twelve
+      const cx = Math.round(W / 2), cy = G - 74;
+      for (let y = -9; y <= 9; y++) { const w = Math.floor(Math.sqrt(85 - y * y)); box(cx - w, cy + y, w * 2 + 1, 1, '#7A4E2E'); const v = 64 - y * y; if (v > 0) { const n = Math.floor(Math.sqrt(v)); box(cx - n, cy + y, n * 2 + 1, 1, '#F6F1E4'); } }
+      [[0, -6], [6, 0], [0, 6], [-6, 0]].forEach(([x, y]) => box(cx + x, cy + y, 1, 1, '#1E1A17'));
+      box(cx, cy - 4, 1, 5, '#1E1A17'); for (let k = 0; k < 6; k++) box(cx - k * 0.5, cy - k, 1, 1, '#D8392F');
+    }
+
+    // The train goes round and round on its shelf
+    const sy = G - 53; box(0, sy, W, 2, '#8F5E38'); box(0, sy + 2, W, 1, '#4E2D1A'); for (let x = 12; x < W; x += 34) box(x, sy + 3, 2, 3, '#5A341F');
+    const tx = ((t / 52) % (W + 70)) - 60;
+    [['#F0B040', 'p'], ['#3F74B5', 't'], ['#2F9E6A', 'l']].forEach(([c, what], k) => {
+      const x = Math.round(tx + k * 13); box(x, sy - 5, 11, 4, c); box(x + 11, sy - 3, 2, 1, '#1E1A17'); box(x + 1, sy - 1, 2, 1, '#1E1A17'); box(x + 8, sy - 1, 2, 1, '#1E1A17');
+      if (what === 'p') { box(x + 2, sy - 10, 6, 5, '#D8392F'); box(x + 4, sy - 10, 2, 5, '#F6EBCF'); } else if (what === 't') { box(x + 4, sy - 11, 2, 1, '#2B8F5B'); box(x + 3, sy - 10, 4, 2, '#2B8F5B'); box(x + 2, sy - 8, 6, 3, '#2B8F5B'); } else { box(x + 1, sy - 8, 8, 3, '#F6F1E4'); box(x + 4, sy - 7, 2, 1, '#D8392F'); }
+    });
+    { const x = Math.round(tx + 39); box(x, sy - 7, 12, 6, '#D8392F'); box(x, sy - 11, 6, 5, '#B02A22'); box(x + 1, sy - 10, 3, 3, '#FFD274'); box(x + 8, sy - 10, 2, 3, '#1E1A17'); box(x + 12, sy - 3, 2, 2, '#F0B040'); box(x + 1, sy - 1, 3, 1, '#1E1A17'); box(x + 7, sy - 1, 3, 1, '#1E1A17');
+      for (let k = 0; k < 3; k++) { const u = (t / 1100 + k / 3) % 1; g.globalAlpha = 0.6 * (1 - u); box(x + 8 - u * 9, sy - 13 - u * 7, 2 + u * 2, 2 + u * 2, '#F6F1E4'); } g.globalAlpha = 1; }
+
+    // Fireplace, with a warm light that moves
+    const fl = Math.floor(t / 130), f = (n) => Math.floor(rnd(fl + n) * 4);
+    box(4, G - 30, 30, 31, '#8E3B30'); for (let y = G - 27; y < G; y += 4) { box(4, y, 30, 1, '#74291F'); for (let x = 6 + (y % 8 ? 3 : 0); x < 34; x += 7) box(x, y - 3, 1, 3, '#74291F'); }
+    box(2, G - 33, 34, 4, '#8F5E38'); box(2, G - 34, 34, 1, '#FFFFFF'); box(10, G - 20, 18, 21, '#24130F');
+    for (let k = 0; k < 6; k++) { const h = 5 + f(k) + (k === 2 || k === 3 ? 4 : 0); box(12 + k * 2.4, G - 1 - h, 3, h, '#E8542E'); box(13 + k * 2.2, G - 1 - h * 0.6, 2, h * 0.6, '#FFC24D'); } box(11, G - 2, 16, 3, '#5A341F');
+    [[7, '#D8392F'], [15, '#2F9E6A'], [24, '#F39AB0']].forEach(([x, c]) => { box(x, G - 29, 4, 5, c); box(x, G - 30, 5, 2, '#F6F1E4'); box(x + 1, G - 25, 5, 2, c); });
+    g.globalAlpha = 0.1 + f(9) * 0.015; box(2, G + 1, 40, 11, '#FF9A3C'); box(8, G + 1, 24, 7, '#FF9A3C'); g.globalAlpha = 1;
+
+    // A window onto the snow
+    const wx = 41, wy = G - 43, ww = Math.max(16, Math.min(30, W - 100)); box(wx - 2, wy - 2, ww + 4, 26, '#F6EBCF'); box(wx, wy, ww, 22, '#132447'); box(wx, wy + 17, ww, 5, '#B7C9DF'); for (let k = 0; k < 9; k++) box(wx + rnd(k) * (ww - 1), wy + ((rnd(k + 5) * 22 + t / 130) % 21), 1, 1, '#FFFFFF'); box(wx + ww / 2 - 1, wy, 1, 22, '#F6EBCF'); box(wx, wy + 10, ww, 1, '#F6EBCF'); box(wx - 3, wy + 23, ww + 6, 2, '#FFFFFF');
+
+    // Pigeonholes full of letters, the counter, and the elf
+    const cx = W - 50;
+    box(cx, G - 49, 47, 36, '#5A341F'); for (let a = 0; a < 5; a++) for (let b = 0; b < 4; b++) { const x = cx + 2 + a * 9, y = G - 47 + b * 8; box(x, y, 7, 6, '#341C10'); const n = rnd(a * 7 + b * 3); if (n > 0.25) { box(x + 1, y + 2, 5, 4, n > 0.6 ? '#F6F1E4' : '#E5D3A8'); box(x + 3, y + 3, 1, 1, '#D8392F'); } }
+    const hi = r < 0 || r > 1500, up = hi && Math.floor(t / 260) % 2, ex = W - 36, ey = G - 33 - (Math.floor(t / 700) % 2);
+    draw(ELF, { ...ELF_COLORS, K: Math.floor(t / 130) % 24 === 0 ? '#C98A6A' : '#1E1A17' }, ex, ey);
+    if (hi) { box(ex + 11, ey + 8 - up, 3, 6, '#2F9E6A'); box(ex + 12 + up, ey + 5 - up, 3, 3, '#F2C29E'); }
+    box(cx - 3, G - 17, 53, 3, '#B97B4A'); box(cx - 1, G - 14, 49, 16, '#8F5E38'); for (let x = cx + 8; x < W - 4; x += 11) box(x, G - 14, 1, 16, '#6B4226');
+    lightString(cx, G - 13, 46, t, true);
+    box(W - 14, G - 21, 8, 4, '#F6F1E4'); box(W - 13, G - 23, 8, 3, '#E5D3A8');                                     // a pile of letters
+    if (r < 1300) { box(cx + 1, G - 27, 11, 10, '#8F5E38'); box(cx + 2, G - 28, 9, 12, '#7A4E2E'); box(cx + 1, G - 22, 11, 1, '#5C3920'); box(cx + 6, G - 22, 2, 2, '#F0B040'); }   // the bag
+
+    draw(CAT[Math.floor(t / 900) % 5 === 0 ? 1 : 0], { E: '#E08A3C', e: '#B9652A', K: Math.floor(t / 500) % 7 ? '#1E1A17' : '#B9652A', P: '#F39AB0' }, 12, G + 4);
+
+    if (r >= 0) {                                       // the player walks in and gets the bag
+      const u = out(go(r, 100, 1100)), x = -14 + u * (cx - 4);
+      person('me', x, G + 6, t, u < 0.96, { bag: r > 1300 ? 2 : 0, hop: r > 1300 && r < 1700 ? Math.sin(go(r, 1300, 400) * Math.PI) * 5 : 0 });
+    }
+
+    // Parcels ride past at the bottom, under the card
+    const by = H - 7; box(0, by, W, 7, '#39434F'); box(0, by, W, 1, '#8D97A5'); for (let x = -8 + (Math.floor(t / 70) % 8); x < W; x += 8) box(x, by + 3, 4, 2, '#5A6675');
+    const gap = 27, n = Math.ceil(W / gap) + 1;
+    for (let k = 0; k < n; k++) {
+      const x = ((k * gap + t / 70) % (n * gap)) - gap + 6, [c, b] = [['#D8392F', '#F6EBCF'], ['#F0B040', '#D8392F'], ['#F39AB0', '#F6EBCF'], ['#3F74B5', '#F0B040'], ['#F6EBCF', '#2F9E6A'], ['#8E4FA8', '#F39AB0']][k % 6], w = 9 + (k % 3) * 2, h = 7 + ((k * 5) % 4);
+      box(x, by - h, w, h, c); box(x + w / 2 - 1, by - h, 2, h, b); box(x + w / 2 - 3, by - h - 2, 2, 2, b); box(x + w / 2 + 1, by - h - 2, 2, 2, b);
+    }
+  }
+
   const SCENES = [
     // 1. The snow: walking with a heavy bag. The answer falls out of it and stays behind.
     (t, r, pick) => {
@@ -332,7 +422,7 @@
     const t = still.matches ? 6000 : Math.max(0, ms - now.t0), r = now.r0 === null ? -1 : still.matches ? 6000 : Math.max(0, ms - now.r0);
     G = Math.round(H - floorCss / PX);
     g.globalAlpha = 1;
-    SCENES[now.i](t, r, now.pick);
+    (now.i === 'hello' ? room : SCENES[now.i])(t, r, now.pick);
     if (t < 420) {                                    // opens out of the dark, block by block
       g.fillStyle = '#07140F';
       for (let y = 0; y < H; y += 6) for (let x = 0; x < W; x += 6) if (rnd(x * 3.1 + y * 7.7) > t / 420) g.fillRect(x, y, 6, 6);
@@ -369,11 +459,17 @@
 
   window.XMAS = window.XMAS || {};
   window.XMAS.story = {
-    chapters: CHAPTERS, mount,
+    chapters: CHAPTERS, hello: HELLO, coats: COATS, mount,
+    // Dress the player. With a canvas, also draws them there (the card in the letter room).
+    dress(n, el) {
+      P.me = COATS[n];
+      if (!el) return;
+      const keep = g; el.width = 11; el.height = 17; g = el.getContext('2d'); person('me', 0, 17, 0, false); g = keep;
+    },
     // floor: how much of the bottom the words cover, in CSS px. answered: coming back to a chapter.
     show(i, picks, floor) { if (floor) floorCss = floor; now = { i, picks: picks.slice(), t0: performance.now(), r0: null, pick: null }; start(); },
-    react(pick) { now.pick = pick; now.picks[now.i] = pick; now.r0 = performance.now(); start(); },
+    react(pick) { now.pick = pick; if (now.i !== 'hello') now.picks[now.i] = pick; now.r0 = performance.now(); start(); },
     stop() { running = false; },
-    _at(i, picks, t, r, floor) { floorCss = floor; const n = performance.now(); now = { i, picks, t0: n - t, r0: r < 0 ? null : n - r, pick: r < 0 ? null : picks[i] }; size(); },   // dev/story.html
+    _at(i, picks, t, r, floor) { floorCss = floor; const n = performance.now(); now = { i, picks, t0: n - t, r0: r < 0 ? null : n - r, pick: r < 0 ? null : picks[i] || {} }; size(); },   // dev/story.html
   };
 })();
