@@ -1,13 +1,15 @@
-/* The prize, part of the 3D stage: the gift, the character made of cubes, and the card you can tilt.
+/* The prize, part of the 3D stage: the gift, the snow globe inside it, and the wish card you can tilt.
    Characters are built from the same pixel sprites as the flat version: swap a sprite and the cubes follow. */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { INNER, FLOOR, SNOW_Y, PLATE_Y, buildGlobe } from './globe.js';
 
 const CELLS = 36;                               // sprites are 36 x 36 pixels
 const INK = '#1e1a17';
 const CUBE = 0.074;
 const SPOT = new THREE.Vector3(0.4, 0, 6.6);    // where the gift lands, in front of the machine
-const CARD_W = 2.8, CARD_H = 3.5;
+export const CARD_W = 2.25, CARD_H = 4;          // 9:16, like the picture
+const GLOBE = 0.6, FLAKES = 110;
 const GIFT_H = 1.5;
 export const VIEW_AZ = 0.72;                    // look past the machine into the trees
 
@@ -46,7 +48,7 @@ function readPixels(img) {
   return grid;
 }
 
-function buildFigure(img, id) {
+export function buildFigure(img, id) {
   const raw = readPixels(img);
   const at = (g, x, y) => (y >= CELLS ? 'edge' : g[y]?.[x] ?? null);
 
@@ -181,16 +183,74 @@ export class Prize {
     });
     add(lid, new THREE.SphereGeometry(0.17, 20, 14), satin, 0, lh / 2 + 0.15, 0);
 
-    // A little gold stand that rises out of the box with the character on it.
-    const stand = this.stand = new THREE.Group();
-    this.group.add(stand);
-    const gold = new THREE.MeshStandardMaterial({ color: '#E2A23A', metalness: 1, roughness: 0.22 });
-    const pts = [[0, 0], [0.9, 0], [0.96, 0.04], [0.96, 0.12], [0.9, 0.17], [0.82, 0.19], [0.78, 0.24], [0, 0.24]].map((p) => new THREE.Vector2(...p));
-    add(stand, new THREE.LatheGeometry(pts, 48), gold, 0, 0, 0);
-    add(stand, new THREE.CylinderGeometry(0.3, 0.42, 1.2, 24), gold, 0, -0.6, 0);
-    this.body = new THREE.Group();
-    this.body.position.y = 0.24;
-    stand.add(this.body);
+    this.stand = new THREE.Group();             // holds the snow globe
+    this.group.add(this.stand);
+  }
+
+  /* ---------- snow globe ---------- */
+
+  makeGlobe(image, id, name) {
+    this.stand.traverse((o) => {
+      o.geometry?.dispose();
+      if (o.material) { o.material.map?.dispose(); o.material.dispose(); }
+      if (o.isInstancedMesh) o.dispose();
+    });
+    this.stand.clear();
+    const figure = this.figure = buildFigure(image, id);
+    const { group, plate } = buildGlobe(id, figure);
+    group.scale.setScalar(GLOBE);
+    group.position.y = -FLOOR * GLOBE;
+    this.stand.add(group);
+
+    // The name, engraved on the plate. Drawn as plain text.
+    const c = document.createElement('canvas'); c.width = 630; c.height = 168;
+    const g = c.getContext('2d');
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.letterSpacing = '3px';
+    let size = 135;
+    do { g.font = `400 ${size}px "Jersey 15", monospace`; size -= 5; } while (g.measureText(name).width > 560 && size > 30);
+    g.fillStyle = '#3A1E08'; g.fillText(name, 315, 84);
+    const label = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 0.56), new THREE.MeshBasicMaterial({ map: this.texture(c), transparent: true, toneMapped: false, fog: false }));
+    label.position.z = 0.064;
+    plate.add(label);
+
+    // Snow as tiny cubes. Turning the globe stirs it up.
+    const snow = this.snow = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1),
+      new THREE.MeshStandardMaterial({ color: '#FFFFFF', emissive: '#FFFFFF', emissiveIntensity: 0.35, roughness: 0.6 }), FLAKES);
+    snow.frustumCulled = false;
+    this.flakes = Array.from({ length: FLAKES }, (_, i) => {
+      const a = i * 2.399, h = ((i * 37) % FLAKES) / FLAKES, y = SNOW_Y + 0.2 + h * (INNER * 0.9 - SNOW_Y - 0.2);
+      const w = Math.sqrt(Math.max(0, (INNER * 0.93) ** 2 - y * y)) * Math.sqrt(((i * 61) % FLAKES) / FLAKES);
+      return { p: new THREE.Vector3(Math.cos(a) * w, y, Math.sin(a) * w), v: new THREE.Vector3(), s: 0.026 + ((i * 17) % 10) * 0.0034, i };
+    });
+    this.stir = 0;
+    this.lastYaw = null;
+    group.add(snow);
+  }
+
+  updateSnow(dt, ms) {
+    const yaw = this.stand.rotation.y + this.stand.rotation.x * 2;
+    const turned = this.lastYaw === null ? 0 : Math.abs(yaw - this.lastYaw) / Math.max(dt, 0.004);
+    this.lastYaw = yaw;
+    // Slow drifting doesn't count, only a real turn.
+    this.stir = Math.min(1, Math.max(this.stir - dt * 0.9, (turned - 0.8) / 6));
+    const o = this.tmp ||= new THREE.Object3D(), max = INNER * 0.93;
+    this.flakes.forEach((f) => {
+      const { p, v, i } = f, push = Math.max(0, this.stir) * 7 * dt;
+      v.x += Math.sin(ms / 170 + i * 1.7) * push - v.x * dt * 1.8;
+      v.z += Math.cos(ms / 190 + i * 2.3) * push - v.z * dt * 1.8;
+      v.y += (Math.sin(ms / 230 + i * 3.1) + 0.55) * push + (-0.22 - 0.1 * (i % 3) - v.y) * dt * 1.6;
+      p.addScaledVector(v, dt);
+      p.x += Math.sin(ms / 1100 + i) * dt * 0.05;
+      const len = p.length();
+      if (len > max) { p.multiplyScalar(max / len); v.multiplyScalar(0.5); }
+      if (p.y < SNOW_Y + 0.1) {                  // landed: start again near the top
+        const a = i * 2.399 + ms, w = max * 0.75 * Math.sqrt((i % 23) / 23);
+        p.set(Math.cos(a) * w, Math.sqrt(max * max - w * w) * 0.97, Math.sin(a) * w); v.set(0, -0.1, 0);
+      }
+      o.position.copy(p); o.rotation.set(ms / 900 + i, ms / 1300 + i * 2, 0); o.scale.setScalar(f.s); o.updateMatrix();
+      this.snow.setMatrixAt(i, o.matrix);
+    });
+    this.snow.instanceMatrix.needsUpdate = true;
   }
 
   makeConfetti() {
@@ -228,7 +288,7 @@ export class Prize {
     shape.lineTo(-w + r, h); shape.quadraticCurveTo(-w, h, -w, h - r);
     shape.lineTo(-w, -h + r); shape.quadraticCurveTo(-w, -h, -w + r, -h);
 
-    this.edge = new THREE.MeshStandardMaterial({ color: '#F6EBCF', roughness: 0.4 });
+    this.edge = new THREE.MeshStandardMaterial({ color: '#E2A23A', metalness: 1, roughness: 0.3 });
     const slab = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: 0.05, bevelEnabled: true, bevelSize: 0.015, bevelThickness: 0.015, bevelSegments: 2 }), this.edge);
     slab.position.z = -0.025; slab.castShadow = true;
     card.add(slab);
@@ -248,16 +308,7 @@ export class Prize {
     });
     const add = { blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false, fog: false };
     this.sheen = new THREE.MeshBasicMaterial({ map: this.bands([[0.40, 0], [0.46, 0.15], [0.52, 0.15], [0.55, 0], [0.6, 0], [0.62, 0.1], [0.66, 0]], () => '255,246,230'), ...add });
-    this.foil = new THREE.MeshBasicMaterial({
-      map: this.bands([[0.1, 0.02], [0.22, 0.17], [0.34, 0.02], [0.46, 0.17], [0.58, 0.02], [0.7, 0.17], [0.82, 0.02], [0.94, 0.17]], (i) => ['255,190,60', '255,120,150', '255,235,150', '120,230,190'][i % 4]), ...add });
     layer(this.sheen, 0.047);
-    this.foilLayers = layer(this.foil, 0.045);
-
-    const s = this.sparkles = [];
-    for (let i = 0; i < 9; i++) {
-      const h2 = this.stage.halo('#FFE9A8', 0.4, 0);
-      h2.position.set(Math.cos(i * 2.2) * 1.45, ((i * 0.37) % 1 - 0.5) * 3.6, 0.15); card.add(h2); s.push(h2);
-    }
   }
 
   texture(canvas) {
@@ -282,31 +333,30 @@ export class Prize {
     return t;
   }
 
-  // Back of the card: pixel snowflakes.
+  // Back of the card: night, a gold frame and one pixel snowflake.
   backArt() {
-    const c = document.createElement('canvas'); c.width = 540; c.height = 675;
+    const c = document.createElement('canvas'); c.width = 540; c.height = 960;
     const g = c.getContext('2d');
-    g.fillStyle = '#14573A'; g.fillRect(0, 0, 540, 675);
+    g.fillStyle = '#0B2219'; g.fillRect(0, 0, 540, 960);
     const flake = (cx, cy, u, color) => {
       g.fillStyle = color;
       const px = (x, y) => g.fillRect(cx + (x - 0.5) * u, cy + (y - 0.5) * u, u, u);
       for (let i = -6; i <= 6; i++) { px(i, 0); if (i) px(0, i); if (i && Math.abs(i) <= 4) { px(i, i); px(i, -i); } }
       [[4, 1], [5, 2], [4, -1], [5, -2]].forEach(([x, y]) => { px(x, y); px(-x, y); px(y, x); px(y, -x); });
     };
-    for (let y = 0; y < 6; y++) for (let x = 0; x < 5; x++) flake(54 + x * 108, 56 + y * 112, 5, '#1D6B45');
-    g.fillStyle = '#C8322B'; g.fillRect(120, 188, 300, 300);
-    g.strokeStyle = '#F6EBCF'; g.lineWidth = 10; g.strokeRect(120, 188, 300, 300);
-    flake(270, 338, 18, '#F6EBCF');
-    g.strokeRect(22, 22, 496, 631);
+    for (let y = 0; y < 9; y++) for (let x = 0; x < 5; x++) flake(54 + x * 108, 48 + y * 108, 4, '#123227');
+    g.fillStyle = '#0B2219'; g.fillRect(130, 290, 280, 380);
+    flake(270, 430, 18, '#F2BE62');
+    g.fillStyle = '#FBF1DC'; g.textAlign = 'center'; g.font = '400 108px "Jersey 15", monospace'; g.letterSpacing = '4px';
+    g.fillText('2027', 272, 650);
+    g.strokeStyle = '#E2A23A'; g.lineWidth = 6; g.strokeRect(24, 24, 492, 912);
     return this.texture(c);
   }
 
   /* ---------- the show ---------- */
 
-  async open({ image, id, sfx }) {
-    if (this.figure) { this.body.remove(this.figure); this.figure.geometry.dispose(); this.figure.material.dispose(); this.figure.dispose(); }
-    this.figure = buildFigure(image, id);
-    this.body.add(this.figure);
+  async open({ image, id, name, sfx }) {
+    this.makeGlobe(image, id, name);
 
     this.group.visible = true; this.card.visible = false; this.bits.visible = false;
     this.gift.visible = this.lid.visible = true; this.stand.visible = false;
@@ -358,14 +408,10 @@ export class Prize {
     this.turn.yaw = 0; this.turn.free = true; this.turn.since = performance.now();
   }
 
-  async deal({ canvas, golden }) {
-    this.golden = golden;
+  async deal({ canvas }) {
     this.front.material.map?.dispose();
     this.front.material.map = this.texture(canvas);
     this.front.material.needsUpdate = true;
-    this.foilLayers.forEach((m) => { m.visible = golden; });
-    this.edge.color.set(golden ? '#E2A23A' : '#F6EBCF');
-    this.edge.metalness = golden ? 1 : 0;
     Object.assign(this.turn, { yaw: 0, pitch: 0, vy: 0, held: false, free: false });
     this.card.visible = true;
 
@@ -437,11 +483,10 @@ export class Prize {
       const a = this.card.rotation.y - VIEW_AZ + this.card.rotation.x * 0.8;
       const slide = THREE.MathUtils.clamp(Math.sin(a), -1, 1);
       this.sheen.map.offset.x = -0.78 + Math.abs(slide) * 1.9;      // facing you: no shine over the words
-      this.foil.map.offset.x = slide * 0.9;
-      this.sparkles.forEach((s, i) => { s.material.opacity = this.golden ? Math.max(0, Math.sin(ms / 420 + i * 1.7)) ** 3 * 0.95 : 0; });
     } else {
       this.stand.rotation.set(t.pitch * 0.4, VIEW_AZ + t.yaw + Math.sin(ms / 1500) * 0.32 * calm, 0, 'YXZ');
       if (t.free) this.stand.position.y = GIFT_H + 0.06 + Math.sin(ms / 900) * 0.02;
+      if (this.snow && this.stand.visible) this.updateSnow(dt, ms);
     }
 
     if (this.bits.visible) {

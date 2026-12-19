@@ -1,4 +1,4 @@
-/* What's Your Christmas Personality? — a Christmas game cabinet. Mobile first.
+/* Make a Christmas Wish: a Christmas game cabinet. Mobile first.
    Pixel pieces (buttons, panels, D-pad) are SVGs from tools/make-ui.py.
    One source pixel = 4 CSS px. No text shadows anywhere. */
 
@@ -50,7 +50,7 @@ body {
 }
 
 img { display: block; image-rendering: pixelated; }
-button, input { font: inherit; letter-spacing: inherit; color: inherit; }
+button, input, textarea { font: inherit; letter-spacing: inherit; color: inherit; }
 button { -webkit-touch-callout: none; }
 [hidden] { display: none !important; }
 
@@ -379,6 +379,13 @@ button { -webkit-touch-callout: none; }
 .answer .tick { flex-shrink: 0; width: 18px; height: 12px; visibility: hidden; }
 .answer[aria-pressed="true"] .tick { visibility: visible; }
 
+/* The wish: two fields that grow with their text. */
+.wish { display: flex; flex-direction: column; }
+.wish .field { min-height: 56px; line-height: 2rem; resize: none; overflow: hidden; }
+.wish .label + .field { margin-top: 2px; }
+.wish .field + .label { margin-top: 10px; }
+.wish .px { margin-top: 16px; }
+
 /* Game cursor: a pixel arrow in a slot that is always reserved, so nothing moves. */
 .cursor {
   flex-shrink: 0;
@@ -425,12 +432,17 @@ button { -webkit-touch-callout: none; }
 
 .card {
   display: block;
-  width: 100%;
+  width: min(100%, 300px);
   height: auto;
-  aspect-ratio: 1080 / 1350;
+  margin-inline: auto;
+  aspect-ratio: 1080 / 1920;
 }
 
 .actions { display: flex; flex-direction: column; gap: 10px; }
+
+.links .btn-link { display: inline-flex; align-items: center; gap: 8px; }
+.links { display: flex; justify-content: center; gap: 12px; }
+.note { margin: 0; text-align: center; text-wrap: balance; }
 
 .copy-fallback { display: flex; flex-direction: column; gap: 8px; padding: 4px; }
 

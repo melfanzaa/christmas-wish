@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<!-- Local preview of the wish card. Query: ?c=santa&n=Mia&a=…&b=…&bare (card only) -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wish card preview</title>
+<link href="https://fonts.googleapis.com/css2?family=Jersey+15&family=Libre+Caslon+Display&display=swap" rel="stylesheet">
+<style>
+body{margin:0;padding:24px;background:#14110f;color:#F6EBCF;font:16px/1.5 system-ui,sans-serif;display:flex;flex-wrap:wrap;gap:32px;justify-content:center}
+form{display:grid;gap:16px;width:min(100%,340px);align-content:start}h1{margin:0;font-size:24px;line-height:1.2}
+label{display:grid;gap:4px}input,select,button{font:inherit;color:#1E1A17;background:#F6EBCF;border:0;border-radius:8px;padding:10px 12px;min-height:44px;width:100%;box-sizing:border-box}
+.row{display:flex;gap:10px;align-items:center}.row input{width:20px;min-height:20px}
+.phone{position:relative;width:min(100%,400px);aspect-ratio:9/16;border-radius:20px;overflow:hidden}canvas{width:100%;height:100%;display:block}
+.zone{position:absolute;inset-inline:0;height:13.02%;background:rgb(255 255 255/.16);display:grid;place-items:center;font-size:13px}.zone.b{bottom:0}.zone[hidden]{display:none}
+.bare{padding:0;display:block}.bare form,.bare .zone{display:none}.bare .phone{width:1080px;height:1920px;border-radius:0}
+</style></head><body>
+<form onsubmit="return false"><h1>Wish card preview</h1>
+<label>Character<select id="c"><option value="elf">Chaos Elf<option value="reindeer">Cozy Reindeer<option value="santa">Secret Santa<option value="grouch">Grumpy Grouch</select></label>
+<label>Name<input id="n" maxlength="12"></label>
+<label>This Christmas, I will<input id="a" maxlength="60"></label>
+<label>In 2027, I will<input id="b" maxlength="60"></label>
+<label class="row"><input type="checkbox" id="z"> Show where Story buttons sit</label>
+<button id="save">Save image</button></form>
+<div class="phone"><canvas id="card"></canvas><div class="zone" hidden>Story top bar</div><div class="zone b" hidden>Story reply bar</div></div>
+<script src="../js/wish-card.js"></script>
+<script>
+const $=(i)=>document.getElementById(i),q=new URLSearchParams(location.search);
+const WISH={elf:['make some noise.','try the scary thing, and feel brave.'],reindeer:['slow down.','rest without guilt, and feel calm.'],santa:['call someone I miss.','show up for my people.'],grouch:['protect my peace.','say no more often, and feel free.']};
+if(q.has('bare'))document.body.className='bare';
+$('c').value=q.get('c')||'reindeer';$('n').value=q.get('n')||'Mia';
+const fill=()=>{[$('a').value,$('b').value]=WISH[$('c').value]};fill();
+if(q.get('a'))$('a').value=q.get('a');if(q.get('b'))$('b').value=q.get('b');
+let job=0;
+async function draw(){const me=++job,c=document.createElement('canvas');
+ const info=await XMAS.wishCard.draw(c,{id:$('c').value,name:$('n').value,parts:[{lead:'This Christmas, I will',text:$('a').value},{lead:'In 2027, I will',text:$('b').value}]});
+ if(me!==job)return;const t=$('card');t.width=c.width;t.height=c.height;t.getContext('2d').drawImage(c,0,0);document.title='size '+info.size;}
+$('c').onchange=()=>{fill();draw()};['n','a','b'].forEach(i=>$(i).oninput=draw);
+$('z').onchange=()=>document.querySelectorAll('.zone').forEach(e=>e.hidden=!$('z').checked);
+$('save').onclick=()=>{const a=document.createElement('a');a.href=$('card').toDataURL('image/png');a.download='my-2027-wish.png';a.click()};
+draw();
+</script></body></html>

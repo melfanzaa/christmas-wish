@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<!-- Draws the photo behind a wish card: one cube character in a snow globe, 1080x1920.
+     Rendered to assets/wish/<id>.jpg by tools/make-globes.mjs. Open with ?c=elf|reindeer|santa|grouch -->
+<html lang="en"><head><meta charset="utf-8"><title>Snow globe</title>
+<style>body{margin:0;background:#000}canvas{display:block}</style>
+<script type="importmap">{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/" } }</script>
+</head><body><script type="module">
+import * as THREE from 'three';
+import { buildFigure } from '../js/prize.js';
+import { MOOD, INNER as inner, FLOOR, SNOW_Y as snowY, PLATE_Y, buildGlobe } from '../js/globe.js';
+
+const id = new URLSearchParams(location.search).get('c') || 'elf';
+const M = MOOD[id];
+const W = 1080, H = 1920, PX = 150, CY = 1235;      // px per unit; globe centre on the card
+
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+r.setPixelRatio(1); r.setSize(W, H);
+r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
+r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.append(r.domElement);
+
+let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const scene = new THREE.Scene();
+const fov = 16, el = 0.1, dist = H / PX / 2 / Math.tan(THREE.MathUtils.degToRad(fov / 2));
+const cam = new THREE.PerspectiveCamera(fov, W / H, 1, 120);
+cam.position.set(0, Math.sin(el) * dist, Math.cos(el) * dist); cam.lookAt(0, 0, 0);
+cam.setViewOffset(W, H, 0, H / 2 - CY, W, H);
+
+// Backdrop
+{
+  const c = document.createElement('canvas'); c.width = 540; c.height = 960;
+  const g = c.getContext('2d');
+  const d = g.createLinearGradient(0, 0, 0, 960);
+  d.addColorStop(0, M.top); d.addColorStop(0.42, M.top); d.addColorStop(0.78, M.mid); d.addColorStop(1, M.top);
+  g.fillStyle = d; g.fillRect(0, 0, 540, 960);
+  const glow = g.createRadialGradient(270, CY / 2, 20, 270, CY / 2, 330);
+  glow.addColorStop(0, M.mid); glow.addColorStop(1, M.mid + '00');
+  g.globalAlpha = 0.9; g.fillStyle = glow; g.fillRect(0, 0, 540, 960); g.globalAlpha = 1;
+  const px = g.getImageData(0, 0, 540, 960);              // a little grain, so the gradient has no bands
+  for (let i = 0; i < px.data.length; i += 4) { const n = (rnd() - 0.5) * 7; for (let k = 0; k < 3; k++) px.data[i + k] += n; }
+  g.putImageData(px, 0, 0);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  scene.background = t;
+}
+
+// What the glass and gold reflect
+{
+  const env = new THREE.Scene();
+  env.add(new THREE.Mesh(new THREE.BoxGeometry(40, 30, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(M.mid).multiplyScalar(0.5), side: THREE.BackSide })));
+  const lamp = (w, h, x, y, z, color, p) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(p), side: THREE.DoubleSide }));
+    m.position.set(x, y, z); m.lookAt(0, 0, 0); env.add(m);
+  };
+  lamp(5, 13, -15, 6, 7, '#FFE6C4', 11);
+  lamp(2, 12, 16, 3, 3, M.rim, 8);
+  lamp(9, 2, 3, 13, 6, '#FFFFFF', 4);
+  for (let i = 0; i < 9; i++) lamp(0.7, 0.7, -14 + i * 3.5, -11, 12, ['#FFC36B', '#FF7A5C', '#FFE9B8'][i % 3], 16);
+  scene.environment = new THREE.PMREMGenerator(r).fromScene(env, 0.01).texture;
+  scene.environmentIntensity = 0.65;
+}
+
+// Lights
+const key = new THREE.SpotLight('#FFE0B8', 820, 0, 0.23, 1, 2);
+key.position.set(-6, 9, 11); key.castShadow = true; key.shadow.mapSize.set(4096, 4096); key.shadow.radius = 6; key.shadow.normalBias = 0.02;
+key.shadow.camera.near = 4; key.shadow.camera.far = 30;
+const rim = new THREE.DirectionalLight(M.rim, 1.9); rim.position.set(6, 5, -8);
+const warm = new THREE.PointLight('#FFC27A', 16, 7, 2); warm.position.set(0, 1.5, 1.4);
+scene.add(key, key.target, rim, warm, new THREE.HemisphereLight(M.rim, M.top, 0.35));
+
+// Out-of-focus tree lights, low and to the sides
+{
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  const d = g.createRadialGradient(128, 128, 0, 128, 128, 126);
+  d.addColorStop(0, 'rgba(255,255,255,.5)'); d.addColorStop(0.8, 'rgba(255,255,255,.62)'); d.addColorStop(0.92, 'rgba(255,255,255,.9)'); d.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = d; g.fillRect(0, 0, 256, 256);
+  const disc = new THREE.CanvasTexture(c);
+  const colors = ['#FFB84D', '#FF8A5C', '#FFD98F', M.rim, '#FFE7BE'];
+  for (let i = 0; i < 46; i++) {
+    const side = i % 2 ? 1 : -1, x = side * (1.6 + rnd() * 3.2), y = -1.9 + Math.pow(rnd(), 1.5) * 4.6;
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: disc, color: colors[i % 5], transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: (0.1 + rnd() * 0.3) * (1 - Math.max(0, y) / 4.2) }));
+    s.position.set(x * 1.35, y, -8 - rnd() * 3); s.scale.setScalar(0.35 + rnd() * 0.85); scene.add(s);
+  }
+}
+
+// Snow the globe stands on
+{
+  const geo = new THREE.PlaneGeometry(40, 26, 400, 260); geo.rotateX(-Math.PI / 2);
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), z = p.getZ(i), far = Math.min(1, Math.max(0, (Math.hypot(x, z) - 1.8) / 4));
+    p.setY(i, far * (Math.sin(x * 0.8 + 0.6) * 0.16 + Math.cos(z * 0.7 + x * 0.3) * 0.14) + (rnd() - 0.5) * 0.012);
+  }
+  geo.computeVertexNormals();
+  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: M.snow, roughness: 0.9, envMapIntensity: 0.5 }));
+  m.position.y = FLOOR; m.receiveShadow = true; scene.add(m);
+}
+
+// Inside: snow, the character, and flakes as tiny cubes
+const image = await new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.src = `../assets/characters/${id}.svg`; });
+scene.add(buildGlobe(id, buildFigure(image, id)).group);
+{
+  const n = 170, f = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: '#FFFFFF', emissive: '#FFFFFF', emissiveIntensity: 0.35, roughness: 0.6 }), n);
+  const o = new THREE.Object3D();
+  for (let i = 0; i < n;) {
+    const p = new THREE.Vector3(rnd() * 2 - 1, rnd() * 2 - 1, rnd() * 2 - 1).multiplyScalar(inner * 0.95);
+    if (p.length() > inner * 0.94 || p.y < snowY + 0.2) continue;
+    if (p.z > 0.2 && Math.abs(p.x) < 0.75 && p.y > -0.5 && p.y < 0.75) continue;       // keep the face clear
+    o.position.copy(p); o.rotation.set(rnd() * 3, rnd() * 3, 0); o.scale.setScalar(0.022 + rnd() * 0.032); o.updateMatrix(); f.setMatrixAt(i++, o.matrix);
+  }
+  scene.add(f);
+}
+
+// Falling snow outside, soft and sparse, kept below the words
+{
+  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+  const d = g.createRadialGradient(32, 32, 0, 32, 32, 32); d.addColorStop(0, 'rgba(255,255,255,1)'); d.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = d; g.fillRect(0, 0, 64, 64);
+  const t = new THREE.CanvasTexture(c);
+  for (let i = 0; i < 60; i++) {
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, opacity: 0.12 + rnd() * 0.4 }));
+    s.position.set((rnd() - 0.5) * 8, -2.6 + rnd() * 10, -5 + rnd() * 3); s.scale.setScalar(0.04 + rnd() * 0.08); scene.add(s);
+  }
+}
+
+r.render(scene, cam);
+// Where the name plate is, for js/wish-card.js
+const v = new THREE.Vector3(0, PLATE_Y, 1.94).project(cam);
+window.plateAt = [((v.x + 1) / 2) * W, ((1 - v.y) / 2) * H];
+document.title = 'done';
+</script></body></html>

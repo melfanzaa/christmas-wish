@@ -5,7 +5,7 @@
    If anything here fails, html.is-3d is removed and the flat cabinet in style.css takes over. */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { Prize, VIEW_AZ } from './prize.js';
+import { Prize, VIEW_AZ, CARD_W, CARD_H } from './prize.js';
 
 const html = document.documentElement;
 const $ = (s) => document.querySelector(s);
@@ -328,7 +328,7 @@ class Stage {
     };
     const g = this.prize.group.position, c = this.prize.cardHome;
     this.giftPose = pose('#reveal .panel', 3.35, 4.9, g.x, 2.2, g.z, 0.12, 16) || this.giftPose;
-    this.cardPose = pose('#result .actions', 2.95, 3.65, c.x, c.y, c.z, 0, 70) || this.cardPose;
+    this.cardPose = pose('#result .actions', CARD_W + 0.12, CARD_H + 0.12, c.x, c.y, c.z, 0, 70) || this.cardPose;
   }
 
   // Put the whole machine in the space the form leaves free.
@@ -583,9 +583,9 @@ class Stage {
       const block = 196 + eh, y = Math.max(10, (h - block) * 0.42);
       g.textAlign = 'center'; g.textBaseline = 'alphabetic';
       const big = w >= 330 ? 81 : 54;
-      g.fillStyle = C.cream; g.font = '400 54px "Jersey 15"'; g.fillText('What’s your', w / 2, y + 42);
+      g.fillStyle = C.cream; g.font = '400 54px "Jersey 15"'; g.fillText('Make a', w / 2, y + 42);
       g.fillStyle = C.mustard; g.font = `400 ${big}px "Jersey 15"`; g.fillText('Christmas', w / 2, y + 104);
-      g.fillStyle = C.cream; g.font = '400 54px "Jersey 15"'; g.fillText('personality?', w / 2, y + 152);
+      g.fillStyle = C.cream; g.font = '400 54px "Jersey 15"'; g.fillText('wish', w / 2, y + 152);
       g.fillStyle = '#DCE8F2';
       for (let x = 0; x < w; x += 4) g.fillRect(x, h - 20 - Math.round(Math.sin(x * 0.03) * 2 + Math.sin(x * 0.011) * 2) * 4, 4, 60);
       g.drawImage(elf, Math.round((w - ew) / 2), h - eh - 16, ew, eh);
@@ -657,7 +657,7 @@ class Stage {
     let timer = 0, w = this.vw;
     window.addEventListener('resize', () => {
       // A phone keyboard also changes the height; leave the machine alone while typing.
-      if (document.activeElement?.matches('input[type="text"]') && html.clientWidth === w) return;
+      if (document.activeElement?.matches('input[type="text"], textarea') && html.clientWidth === w) return;
       clearTimeout(timer);
       timer = setTimeout(() => {
         if (window.innerHeight < 600) { this.stop(); return; }     // turned sideways: too short for the machine
@@ -703,9 +703,9 @@ class Stage {
   get showing() { return this.view === 'gift' || this.view === 'card'; }
 
   // Called by js/app.js. Each resolves when the show is over.
-  async reveal({ id, sprite, sfx }) {
+  async reveal({ id, sprite, name, sfx }) {
     const image = await loadImage(sprite);
-    await this.prize.open({ image, id, sfx });
+    await this.prize.open({ image, id, name, sfx });
   }
   deal(opts) { return this.prize.deal(opts); }
 
@@ -822,7 +822,7 @@ if (html.classList.contains('is-3d')) {
   try {
     const [a, b] = await Promise.all([
       loadImage('assets/characters/host-1.svg'), loadImage('assets/characters/host-2.svg'),
-      document.fonts.load('54px "Jersey 15"', 'What’s your Christmas personality?'), document.fonts.load('64px "Tiny5"', 'XMAS ARCADE'),
+      document.fonts.load('54px "Jersey 15"', 'Make a Christmas wish 2027'), document.fonts.load('64px "Tiny5"', 'XMAS ARCADE'),
     ]);
     window.XMAS.stage = new Stage([a, b]);
   } catch (err) {

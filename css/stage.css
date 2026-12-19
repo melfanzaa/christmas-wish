@@ -145,6 +145,11 @@
   .is-3d .answers { gap: 2px; }
   .is-3d .answer { min-height: 54px; border-width: 10px 14px; border-image-width: 12px 16px; line-height: 1.75rem; }
   .is-3d .question { line-height: 1.875rem; padding-block: 0; }
+  .is-3d .wish .label { line-height: 1.75rem; }
+  .is-3d .wish .field { min-height: 44px; line-height: 1.75rem; }
+  .is-3d .wish .label + .field { margin-top: 0; }
+  .is-3d .wish .field + .label { margin-top: 4px; }
+  .is-3d .wish .px { min-height: 56px; margin-top: 8px; border-block-width: 12px; }
 }
 
 /* Reveal and result: the prize is 3D, the words and buttons sit in a panel below it. */
@@ -165,7 +170,8 @@
 .is-3d .panel { display: flex; flex-direction: column; text-align: center; }
 .is-3d .panel .hint { margin: 0 0 8px; }
 .is-3d .actions { gap: 6px; }
-.is-3d .reveal-status { min-height: 2rem; }
+.is-3d .wish .field { min-height: 52px; border-width: 8px 10px; }
+.is-3d .reveal-status { min-height: 4rem; }
 .is-3d #see-card, .is-3d #spin-hint { transition: opacity 200ms var(--ease-out); }
 .is-3d .panel .is-waiting { opacity: 0; }      /* its space is kept, so nothing jumps */
 

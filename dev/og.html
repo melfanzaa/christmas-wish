@@ -5,96 +5,27 @@
   <title>OG image (dev)</title>
   <!-- Renders one 1200x630 share image. ?type=home|elf|reindeer|santa|grouch
        Captured by tools/make-og.sh into assets/og/<type>.png -->
-  <link href="https://fonts.googleapis.com/css2?family=Jersey+15&display=block" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Jersey+15&family=Libre+Caslon+Display&display=block" rel="stylesheet">
   <style>
-    :root { --ink: #1E1A17; --cream: #F6EBCF; }
-    * { box-sizing: border-box; }
     html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; }
-    body {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) 470px;
-      align-items: center;
-      gap: 40px;
-      padding: 0 70px 0 80px;
-      font-family: "Jersey 15", monospace;
-      color: var(--ink);
-      background-color: var(--bg);
-      background-image: repeating-linear-gradient(90deg, var(--bg) 0 60px, var(--stripe) 60px 120px);
-      -webkit-font-smoothing: antialiased;
-    }
-    .copy {
-      padding: 44px 44px 48px;
-      border: 26px solid transparent;
-      border-image: url(../assets/ui/frame-wavy.svg) 40 fill / 48px round;
-      filter: drop-shadow(0 10px 0 var(--ink));
-    }
-    .kicker { margin: 0 0 14px; font: 400 40px/1 "Jersey 15"; color: #AD2A24; }
-    h1 {
-      margin: 0;
-      font: 400 96px/0.95 "Jersey 15";
-      text-wrap: balance;
-    }
-    .home h1 { font-size: 78px; }
-    .sub { margin: 24px 0 0; font: 400 38px/1.15 "Jersey 15"; color: #5A4F45; text-wrap: balance; }
-    .art {
-      position: relative;
-      height: 470px;
-      background: var(--window);
-      border: 8px solid var(--ink);
-      border-radius: 32px;
-      box-shadow: 0 10px 0 var(--ink);
-      overflow: hidden;
-    }
-    .art img {
-      position: absolute;
-      left: 50%;
-      bottom: -6px;
-      width: 432px;
-      translate: -50% 0;
-      image-rendering: pixelated;
-    }
-    .badge {
-      position: absolute;
-      top: 22px;
-      right: 22px;
-      z-index: 1;
-      padding: 0 0 8px;
-      font: 400 38px/1 "Jersey 15";
-      border: solid transparent;
-      border-width: 16px 20px;
-      border-image: url(../assets/ui/btn-cream.svg) 4 5 4 5 fill / 16px 20px stretch;
-      rotate: 6deg;
-    }
+    body { position: relative; background: var(--top); color: #FBF1DC; -webkit-font-smoothing: antialiased; }
+    .globe { position: absolute; right: -90px; top: -628px; width: 780px; -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 30%); }
+    .copy { position: absolute; left: 80px; top: 0; height: 630px; width: 620px; display: flex; flex-direction: column; justify-content: center; }
+    p { margin: 0 0 20px; font: 400 54px/1 "Jersey 15"; letter-spacing: 2px; color: #F2BE62; }
+    h1 { margin: 0; font: 400 124px/1.04 "Libre Caslon Display"; letter-spacing: -0.012em; text-wrap: balance; }
   </style>
 </head>
 <body>
-  <div class="copy">
-    <p class="kicker" id="kicker"></p>
-    <h1 id="title"></h1>
-    <p class="sub" id="sub"></p>
-  </div>
-  <div class="art">
-    <span class="badge" id="badge"></span>
-    <img id="sprite" alt="">
-  </div>
+  <img class="globe" id="globe" alt="">
+  <div class="copy"><p id="lead"></p><h1 id="title"></h1></div>
   <script>
-    const C = { green: '#14573A', red: '#C8322B', cream: '#F6EBCF', pink: '#F39AB0', mustard: '#E9A93A', ink: '#1E1A17' };
-    const LOOKS = {
-      home:     { kicker: '6 quick questions', title: 'What’s your Christmas personality?', sub: 'Get your own Christmas card to share.', badge: 'Play!', sprite: 'host-1', bg: C.green, stripe: '#0F4A31', window: C.red, shadow: C.pink },
-      elf:      { kicker: 'I got', title: 'The Chaos Elf', sub: 'Take the quiz. What are you?', badge: 'Max chaos', sprite: 'elf', bg: C.green, stripe: '#0F4A31', window: C.red, shadow: C.red },
-      reindeer: { kicker: 'I got', title: 'The Cozy Reindeer', sub: 'Take the quiz. What are you?', badge: 'Max cozy', sprite: 'reindeer', bg: C.mustard, stripe: '#DD9C2C', window: C.green, shadow: C.mustard },
-      santa:    { kicker: 'I got', title: 'The Secret Santa', sub: 'Take the quiz. What are you?', badge: 'Max giving', sprite: 'santa', bg: C.red, stripe: '#B12A24', window: C.mustard, shadow: C.mustard },
-      grouch:   { kicker: 'I got', title: 'The Grumpy Grouch', sub: 'Take the quiz. What are you?', badge: 'Max grump', sprite: 'grouch', bg: C.ink, stripe: '#2A2420', window: C.green, shadow: C.pink },
-    };
-    const look = LOOKS[new URLSearchParams(location.search).get('type')] || LOOKS.home;
-    if (look === LOOKS.home) document.body.classList.add('home');
-    const root = document.documentElement.style;
-    ['bg', 'stripe', 'window', 'shadow'].forEach((k) => root.setProperty('--' + k, look[k]));
-    document.getElementById('kicker').textContent = look.kicker;
-    document.getElementById('title').textContent = look.title;
-    document.getElementById('sub').textContent = look.sub;
-    document.getElementById('badge').textContent = look.badge;
-    document.getElementById('sprite').src = '../assets/characters/' + look.sprite + '.svg';
+    const TOP = { elf: '#2A0A10', reindeer: '#07201A', santa: '#0A1430', grouch: '#1E1030' };
+    const type = new URLSearchParams(location.search).get('type');
+    const id = TOP[type] ? type : 'reindeer', home = !TOP[type];
+    document.documentElement.style.setProperty('--top', TOP[id]);
+    document.getElementById('globe').src = `../assets/wish/${id}.jpg`;
+    document.getElementById('lead').textContent = home ? 'For Christmas and 2027' : 'I made a wish for 2027';
+    document.getElementById('title').textContent = home ? 'Make a Christmas wish' : 'What’s yours?';
   </script>
 </body>
 </html>

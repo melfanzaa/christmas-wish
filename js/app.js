@@ -1,6 +1,6 @@
-/* Quiz flow: welcome → 6 questions → gift reveal → result card. */
+/* Flow: welcome → 5 questions → edit the wish → gift reveal → wish card. */
 (function () {
-  const { ROOT, TYPES, THEMES, CHARACTERS, card, audio } = window.XMAS;
+  const { ROOT, KEEPERS, QUESTIONS, LEADS, say, makeWish, wishCard, audio } = window.XMAS;
   const sfx = (name) => audio.sfx(name);
   const $ = (id) => document.getElementById(id);
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -8,8 +8,9 @@
   const BULB_COLORS = ['#E8463C', '#E9A93A', '#F39AB0', '#F6EBCF', '#E8463C', '#E9A93A'];
   const ANSWER_COLORS = ['px-mustard', 'px-green', 'px-pink', 'px-red'];
   const MAX_NAME = 12;
+  const STEPS = 6;                          // six lights: five questions, then the wish
 
-  const state = { name: '', questions: [], picks: [], index: 0, busy: false };
+  const state = { name: '', questions: [], picks: [], index: 0, wishFrom: '', busy: false };
 
   /* ---------- helpers ---------- */
 
@@ -49,14 +50,12 @@
   /* ---------- welcome ---------- */
 
   function initWelcome() {
-    // Challenge link: /elf/?from=Name (the result pages set data-result on <body>).
+    // Invite link: /elf/?from=Name. The wish itself is never in the link.
     const params = new URLSearchParams(location.search);
     const from = cleanName(params.get('from'));
-    const typeId = document.body.dataset.result || params.get('got');
-    const type = Object.values(TYPES).find((t) => t.id === typeId);
-    if (from && type) {
+    if (from) {
       const banner = $('challenge');
-      banner.textContent = `${from} got ${type.short}. What are you?`;
+      banner.textContent = `${from} made a wish. What’s yours?`;
       banner.hidden = false;
     }
 
@@ -101,12 +100,15 @@
   /* ---------- quiz ---------- */
 
   function startQuiz() {
-    state.questions = THEMES.map((t) => {
-      const v = t.variants[Math.floor(Math.random() * t.variants.length)];
-      const options = shuffle(v.a.map((text, i) => ({ text, type: 'ABCD'[i] })));
-      return { id: v.id, text: v.q, options };
-    });
+    state.questions = QUESTIONS.map((q) => ({
+      ...q,
+      options: shuffle(q.a.map((list, i) => {
+        const o = list[Math.floor(Math.random() * list.length)];
+        return { ...(o.t ? o : { t: o }), type: 'ABCD'[i] };
+      })),
+    }));
     state.picks = [];
+    state.wishFrom = '';
     state.index = 0;
     buildLights();
     show('quiz');
@@ -180,20 +182,24 @@
     const bar = $('lights');
     document.dispatchEvent(new CustomEvent('xmas:progress', { detail: n }));
     bar.setAttribute('aria-valuenow', String(n));
-    bar.setAttribute('aria-valuetext', `Question ${n} of 6`);
+    bar.setAttribute('aria-valuetext', `Step ${n} of ${STEPS}`);
   }
 
   const TICK = '<svg class="tick" viewBox="0 0 9 6" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M7 0h2v1H7zM6 1h2v1H6zM5 2h2v1H5zM0 3h2v1H0zM4 3h2v1H4zM1 4h4v1H1zM2 5h2v1H2z"/></svg>';
 
   function renderQuestion() {
+    const onWish = state.index === state.questions.length;
+    $('answers').hidden = onWish;
+    $('wish-form').hidden = !onWish;
+    if (onWish) { renderWish(); return; }
     const q = state.questions[state.index];
     const picked = state.picks[state.index];
     const heading = $('q-text');
     heading.replaceChildren();
     const count = document.createElement('span');
     count.className = 'sr-only';
-    count.textContent = `Question ${state.index + 1} of 6: `;
-    heading.append(count, document.createTextNode(q.text));
+    count.textContent = `Question ${state.index + 1} of ${state.questions.length}: `;
+    heading.append(count, document.createTextNode(q.q));
 
     const list = $('answers');
     list.replaceChildren();
@@ -201,21 +207,68 @@
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = `px ${ANSWER_COLORS[i]} answer`;
-      btn.setAttribute('aria-pressed', picked === opt.type ? 'true' : 'false');
+      btn.setAttribute('aria-pressed', picked === opt ? 'true' : 'false');
       const cursor = document.createElement('span');
       cursor.className = 'cursor';
       cursor.setAttribute('aria-hidden', 'true');
       const label = document.createElement('span');
       label.className = 'label-text';
-      label.textContent = opt.text;
+      label.textContent = opt.t;
       btn.append(cursor, label);
       btn.insertAdjacentHTML('beforeend', TICK);
-      btn.addEventListener('click', () => choose(opt.type, btn));
+      btn.addEventListener('click', () => choose(opt, btn));
       list.append(btn);
     });
 
     $('back').setAttribute('aria-label', state.index === 0 ? 'Back to start' : 'Previous question');
     updateLights();
+  }
+
+  /* ---------- the wish ---------- */
+
+  const wishFields = () => [$('wish-a'), $('wish-b')];
+
+  // Fields grow with their text, so the whole wish is always in view.
+  function fitField(el) {
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
+  }
+
+  function renderWish() {
+    $('q-text').textContent = 'Here’s your wish. Edit it if you like.';
+    const key = state.picks.map((p) => p.t).join('|');
+    if (key !== state.wishFrom) {           // same answers: keep what the player wrote
+      state.wishFrom = key;
+      makeWish(state.picks).forEach((text, i) => { wishFields()[i].value = text; });
+    }
+    $('wish-error').hidden = true;
+    wishFields().forEach(fitField);
+    $('back').setAttribute('aria-label', 'Previous question');
+    updateLights();
+  }
+
+  function initWish() {
+    const form = $('wish-form');
+    wishFields().forEach((el) => {
+      el.addEventListener('input', () => { fitField(el); $('wish-error').hidden = true; });
+      el.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); el.blur(); } });
+    });
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (state.busy) return;
+      const lines = wishFields().map((el) => el.value.replace(/\s+/g, ' ').trim());
+      if (!lines.some(Boolean)) {
+        sfx('error');
+        $('wish-error').hidden = false;
+        $('wish-a').focus();
+        return;
+      }
+      state.busy = true;
+      document.activeElement?.blur();       // close the phone keyboard before the gift drops
+      sfx('select');
+      state.wish = lines;
+      try { await reveal(); } finally { state.busy = false; }
+    });
   }
 
   async function swapQuestion(dir) {
@@ -228,23 +281,19 @@
     $('q-text').focus({ preventScroll: true });
   }
 
-  async function choose(type, btn) {
+  async function choose(opt, btn) {
     if (state.busy) return;
     state.busy = true;
     sfx('select');
-    state.picks[state.index] = type;
+    state.picks[state.index] = opt;
     $('answers').querySelectorAll('.answer').forEach((b) => {
       b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
       b.disabled = true;
     });
     await wait(220);                       // let the pick register before moving on
-    if (state.index < state.questions.length - 1) {
-      state.index += 1;
-      sfx('next');
-      await swapQuestion(1);
-    } else {
-      await reveal();
-    }
+    state.index += 1;
+    sfx('next');
+    await swapQuestion(1);
     state.busy = false;
   }
 
@@ -270,39 +319,38 @@
     const last = { A: -1, B: -1, C: -1, D: -1 };
     picks.forEach((t, i) => { counts[t] += 1; last[t] = i; });
     const winner = 'ABCD'.split('').sort((a, b) => counts[b] - counts[a] || last[b] - last[a])[0];
-    return { winner, counts };
+    return winner;
   }
 
   /* ---------- reveal ---------- */
 
   async function reveal() {
-    const { winner, counts } = score(state.picks);
-    const type = TYPES[winner];
-    const ch = CHARACTERS[winner];
+    const keeper = KEEPERS[score(state.picks.map((p) => p.type))];
+    const safe = `${keeper.name} is keeping your wish safe.`;
     const status = $('reveal-status');
     const gift = document.querySelector('.gift');
     const lid = document.querySelector('.gift-lid');
     const char = $('reveal-char');
 
-    status.textContent = 'Unwrapping your card…';
+    status.textContent = `Saying goodbye to ${say(state.picks[0])}…`;
     [gift, lid, char].forEach((el) => el.getAnimations().forEach((a) => a.cancel()));
     char.style.opacity = '0';
-    char.src = new URL(ch.sprite, ROOT).href;
+    char.src = new URL(keeper.sprite, ROOT).href;
     show('reveal');
 
     // Start drawing the card now so it is ready when the reveal ends.
-    const ready = drawResult(winner, counts);
+    const ready = drawResult(keeper);
 
     const stage = window.XMAS.stage;
     if (stage) {
-      // 3D: the gift drops out of the machine. The player can spin the character, then asks for the card.
+      // 3D: the gift drops out of the machine. The player can shake the snow globe, then asks for the card.
       const next = $('see-card');
       const hint = $('spin-hint');
       next.hidden = hint.hidden = false;
       [next, hint].forEach((el) => el.classList.add('is-waiting'));
       next.disabled = true;
-      await stage.reveal({ id: type.id, sprite: ch.sprite, sfx });
-      status.textContent = `You’re ${type.name.replace(/^The /, 'the ')}!`;
+      await stage.reveal({ id: keeper.id, sprite: keeper.sprite, name: state.name, sfx });
+      status.textContent = safe;
       sfx('fanfare');
       [next, hint].forEach((el) => el.classList.remove('is-waiting'));
       next.disabled = false;
@@ -313,8 +361,8 @@
       await ready;
       show('result');
       $('result-title').focus({ preventScroll: true });
-      if (state.result.golden) sfx('sparkle');
-      window.XMAS.stage?.deal({ canvas: $('card'), golden: state.result.golden });
+      sfx('sparkle');
+      window.XMAS.stage?.deal({ canvas: $('card') });
       return;
     }
 
@@ -344,27 +392,33 @@
       ], { duration: 520, easing: 'cubic-bezier(.34, 1.45, .64, 1)', fill: 'both' }).finished;   // a rare celebration may overshoot
     }
 
-    status.textContent = `You’re ${type.name.replace(/^The /, 'the ')}!`;
+    status.textContent = safe;
     sfx('fanfare');
-    if (state.result.golden) sfx('sparkle');
-    await Promise.all([ready, wait(1400)]);
+    await Promise.all([ready, wait(1800)]);
     show('result');
     $('result-title').focus?.();
   }
 
   /* ---------- result ---------- */
 
-  async function drawResult(winner, counts) {
-    const ch = CHARACTERS[winner];
-    const questionIds = state.questions.map((q) => q.id);
-    const variant = card.pickVariant({ name: state.name, questionIds, answers: state.picks });
+  async function drawResult(keeper) {
     const canvas = $('card');
-    state.result = { winner, golden: variant.golden, drawn: card.drawCard(canvas, { type: winner, name: state.name, counts, variant }) };
+    const parts = LEADS.map((lead, i) => ({ lead, text: state.wish[i] })).filter((p) => p.text);
+    const result = state.result = { keeper, file: null };
     resetActions();
-    await state.result.drawn;
-    const stats = ['Chaos', 'Cozy', 'Giving', 'Grump'].map((l, i) => `${l} ${40 + 10 * counts['ABCD'[i]]}`).join(', ');
-    canvas.setAttribute('aria-label',
-      `${state.name}’s card: ${ch.name}. ${stats}. “${ch.lines[variant.line]}” ${ch.greetings[variant.greeting]}${variant.golden ? ' Golden card.' : ''}`);
+    canvas.setAttribute('aria-label', `${state.name}’s wish. ${parts.map((p) => `${p.lead} ${p.text}`).join(' ')}`);
+    result.drawn = wishCard.draw(canvas, { id: keeper.id, name: state.name, parts });
+    // The file is made ahead of time: phones only open the share menu straight after a tap.
+    result.ready = result.drawn.then(() => makeFile(result));
+    result.ready.catch(() => {});
+    await result.drawn;
+  }
+
+  async function makeFile(result) {
+    const blob = await new Promise((ok, no) => $('card').toBlob((b) => (b ? ok(b) : no(new Error('empty'))), 'image/png'));
+    const file = ['my-2027-wish', slug(state.name)].filter(Boolean).join('-') + '.png';
+    result.file = new File([blob], file, { type: 'image/png' });
+    return result.file;
   }
 
   /* ---------- save and share ---------- */
@@ -384,13 +438,19 @@
     requestAnimationFrame(() => { live.textContent = text; });
   }
 
+  // Phones can hand the picture straight to Instagram and friends. Elsewhere the main button saves it.
+  const canShareFiles = (() => {
+    try { return !!navigator.canShare?.({ files: [new File(['x'], 'x.png', { type: 'image/png' })] }); } catch { return false; }
+  })();
+  const SHARE = canShareFiles ? 'Share my wish' : 'Save image';
+
   function resetActions() {
     clearTimeout(revertTimer);
-    setLabel($('save'), 'Save card');
-    setLabel($('challenge-btn'), 'Challenge a friend');
-    $('save').disabled = false;
-    $('copy-fallback').hidden = true;
-    $('save-error').hidden = true;
+    setLabel($('share'), SHARE);
+    setLabel($('save'), 'Save image');
+    setLabel($('invite'), 'Invite a friend');
+    $('save').hidden = !canShareFiles;
+    $('copy-fallback').hidden = $('share-note').hidden = $('save-error').hidden = true;
   }
 
   // Letters and digits only, so the file name is safe everywhere.
@@ -398,56 +458,65 @@
     return String(text).normalize('NFKD').replace(/[^a-z0-9]+/gi, '-').replace(/^-+|-+$/g, '').toLowerCase();
   }
 
-  async function saveCard() {
-    const btn = $('save');
-    if (btn.disabled || !state.result) return;
-    btn.disabled = true;
-    setLabel(btn, 'Saving…');
+  async function saveImage(btn) {
+    if (btn.getAttribute('aria-busy') === 'true' || !state.result) return;
+    btn.setAttribute('aria-busy', 'true');
     $('save-error').hidden = true;
     try {
-      await state.result.drawn;               // the card waits for fonts before it draws
-      const blob = await new Promise((resolve, reject) =>
-        $('card').toBlob((b) => (b ? resolve(b) : reject(new Error('empty'))), 'image/png'));
-      const type = TYPES[state.result.winner];
-      const file = ['christmas-personality', slug(type.short), slug(state.name)].filter(Boolean).join('-') + '.png';
-      const url = URL.createObjectURL(blob);
+      const file = state.result.file || await state.result.ready.catch(() => makeFile(state.result));
+      const url = URL.createObjectURL(file);
       const a = document.createElement('a');
       a.href = url;
-      a.download = file;
+      a.download = file.name;
       document.body.append(a);
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 10000);
-      setLabel(btn, 'Card saved', true);
+      setLabel(btn, 'Image saved', true);
       sfx('save');
-      announce('Card saved as an image.');
+      announce('Image saved.');
+      clearTimeout(revertTimer);
+      revertTimer = setTimeout(() => setLabel(btn, 'Save image'), 2500);
     } catch (err) {
       sfx('error');
-      setLabel(btn, 'Save card');
       $('save-error').hidden = false;
     }
-    btn.disabled = false;
-    clearTimeout(revertTimer);
-    revertTimer = setTimeout(() => setLabel(btn, 'Save card'), 2500);
+    btn.removeAttribute('aria-busy');
   }
 
-  function challengeLink() {
-    const type = TYPES[state.result.winner];
+  async function shareWish() {
+    if (!state.result) return;
+    if (!canShareFiles) { saveImage($('share')); return; }
+    sfx('select');
+    if (!state.result.file) {               // still being made: show it, then ask for another tap
+      setLabel($('share'), 'One moment…');
+      try { await state.result.ready; } catch { try { await makeFile(state.result); } catch { $('save-error').hidden = false; } }
+      setLabel($('share'), SHARE);
+      if (!navigator.userActivation?.isActive) return;
+    }
+    // Copy the invite link first, ready for a link sticker. It isn't waited for, so the menu opens at once.
+    navigator.clipboard?.writeText(inviteLink()).then(() => { $('share-note').hidden = false; }, () => {});
+    try {
+      await navigator.share({ files: [state.result.file] });
+    } catch (err) {
+      if (err && err.name !== 'AbortError') saveImage($('save'));      // closed the menu: nothing to do
+    }
+  }
+
+  function inviteLink() {
     // ROOT is wherever the site is served from, so links work locally and on GitHub Pages.
-    const url = new URL(type.id + '/', ROOT);
+    const url = new URL(state.result.keeper.id + '/', ROOT);
     url.searchParams.set('from', state.name);
     return url.href;
   }
 
-  async function challenge() {
+  async function invite() {
     if (!state.result) return;
     sfx('select');
-    const type = TYPES[state.result.winner];
-    const url = challengeLink();
-    const text = `I got ${type.short}. What are you?`;
+    const url = inviteLink();
     if (navigator.share) {
       try {
-        await navigator.share({ title: 'What’s your Christmas personality?', text, url });
+        await navigator.share({ title: 'Make a Christmas Wish', text: 'I made a wish for 2027. What’s yours?', url });
         return;
       } catch (err) {
         if (err && err.name === 'AbortError') return;   // closed the share sheet
@@ -457,16 +526,16 @@
   }
 
   async function copyLink(url) {
-    const btn = $('challenge-btn');
+    const btn = $('invite');
     // The tick shows straight away; it reverts if the clipboard says no.
     setLabel(btn, 'Link copied', true);
     clearTimeout(revertTimer);
     try {
       await navigator.clipboard.writeText(url);
       announce('Link copied. Paste it to a friend.');
-      revertTimer = setTimeout(() => setLabel(btn, 'Challenge a friend'), 2500);
+      revertTimer = setTimeout(() => setLabel(btn, 'Invite a friend'), 2500);
     } catch (err) {
-      setLabel(btn, 'Challenge a friend');
+      setLabel(btn, 'Invite a friend');
       const field = $('copy-field');
       field.value = url;
       $('copy-fallback').hidden = false;
@@ -493,7 +562,7 @@
 
   // Everything the player can land on in the current screen, in reading order.
   function targets() {
-    return [...activeRoot().querySelectorAll('button, input')]
+    return [...activeRoot().querySelectorAll('button, input, textarea')]
       .filter((el) => !el.disabled && el.offsetParent !== null && el.type !== 'hidden');
   }
 
@@ -521,7 +590,7 @@
     const list = targets();
     const el = [document.activeElement, cursorEl].find((x) => x && list.includes(x));
     if (el) {
-      if (el.matches('input[type="text"]')) el.form?.requestSubmit();
+      if (el.matches('input[type="text"], textarea')) el.form?.requestSubmit();
       else el.click();
       return;
     }
@@ -564,7 +633,7 @@
       audio.unlock();
       if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
       const t = e.target;
-      const typing = t.matches('input[type="text"]');
+      const typing = t.matches('input[type="text"], textarea');
       if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && !typing && !t.matches('input[type="radio"]')
           && (t === document.body || t.matches('button'))) {
         e.preventDefault();
@@ -649,12 +718,14 @@
   /* ---------- wire up ---------- */
 
   initWelcome();
+  initWish();
   initControls();
   initAudio();
   $('back').addEventListener('click', goBack);
   $('again').addEventListener('click', playAgain);
-  $('save').addEventListener('click', saveCard);
-  $('challenge-btn').addEventListener('click', challenge);
+  $('share').addEventListener('click', shareWish);
+  $('save').addEventListener('click', () => saveImage($('save')));
+  $('invite').addEventListener('click', invite);
   $('copy-field').addEventListener('focus', (e) => e.target.select());
   window.XMAS.app = { score, cleanName };
 })();
