@@ -1,12 +1,13 @@
 /* The wish card: a 1080x1920 picture made for Stories.
    Lead-ins ("In 2027, I will") are pixel type, the wish itself is a large serif, and the name is
-   engraved on the snow globe's plate. Top and bottom 250px hold no words: Story buttons sit there. */
+   engraved on the snow globe's plate, with a small credit under it. Top and bottom 250px hold no words: Story buttons sit there. */
 (function () {
   const X = (window.XMAS = window.XMAS || {});
   const ROOT = X.ROOT || new URL('..', document.currentScript.src).href;
   const W = 1080, H = 1920;
-  const SAFE_TOP = 250, TEXT_BOTTOM = 880, MAX_W = 888;
-  const PLATE = { x: 540, y: 1612, w: 280 };
+  const SAFE_TOP = 250, TEXT_BOTTOM = 825, MAX_W = 888;
+  const PLATE = { x: 540, y: 1492, w: 254 };
+  const CREDIT = { by: 'Created by ', who: '@melfanzaa', y: 1664 };
   const SERIF = '"Libre Caslon Display", "Libre Caslon Text", Georgia, serif';
   const PIXEL = '"Jersey 15", monospace';
   const CREAM = '#FBF1DC', GOLD = '#F2BE62';
@@ -80,12 +81,21 @@
 
     // Name, engraved: a light lower edge under dark letters.
     const who = Array.from(tidy(name)).slice(0, 12).join('');
-    let s = 60;
+    let s = 54;
     g.letterSpacing = '1px';
     do { g.font = `400 ${s}px ${PIXEL}`; s -= 2; } while (g.measureText(who).width > PLATE.w && s > 20);
     g.textBaseline = 'middle';
     g.fillStyle = 'rgba(255,232,180,.65)'; g.fillText(who, PLATE.x, PLATE.y + 2);
     g.fillStyle = '#3A1E08'; g.fillText(who, PLATE.x, PLATE.y);
+
+    const shade = g.createLinearGradient(0, 1592, 0, H);
+    shade.addColorStop(0, 'rgba(0,0,0,0)'); shade.addColorStop(0.2, 'rgba(0,0,0,.34)'); shade.addColorStop(1, 'rgba(0,0,0,.5)');
+    g.fillStyle = shade; g.fillRect(0, 1592, W, H - 1592);
+    // Credit: two shades, so the handle is what you read.
+    g.font = `400 40px ${PIXEL}`; g.letterSpacing = '1.5px'; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+    const by = g.measureText(CREDIT.by).width, x = (W - by - g.measureText(CREDIT.who).width) / 2;
+    g.fillStyle = CREAM; g.fillText(CREDIT.by, x, CREDIT.y);
+    g.fillStyle = '#FFD27A'; g.fillText(CREDIT.who, x + by, CREDIT.y);
     return { size, lines: box.blocks.reduce((n, b) => n + b.lines.length, 0) };
   }
 

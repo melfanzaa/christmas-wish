@@ -438,11 +438,15 @@
     requestAnimationFrame(() => { live.textContent = text; });
   }
 
-  // Phones can hand the picture straight to Instagram and friends. Elsewhere the main button saves it.
-  const canShareFiles = (() => {
+  // A website can't open Instagram's Story editor itself. On a phone, the share menu gets the picture there
+  // in two taps. Elsewhere the main button saves the picture.
+  const onPhone = window.matchMedia('(pointer: coarse)').matches;
+  const inApp = /Instagram|FBAN|FBAV|musical_ly|TikTok|Line\//i.test(navigator.userAgent);
+  const canShareFiles = onPhone && (() => {
     try { return !!navigator.canShare?.({ files: [new File(['x'], 'x.png', { type: 'image/png' })] }); } catch { return false; }
   })();
-  const SHARE = canShareFiles ? 'Share my wish' : 'Save image';
+  const SHARE = canShareFiles ? 'Share to Story' : 'Save image';
+  const SHARE_HINT = 'Pick Instagram, then Story';
 
   function resetActions() {
     clearTimeout(revertTimer);
@@ -450,7 +454,9 @@
     setLabel($('save'), 'Save image');
     setLabel($('invite'), 'Invite a friend');
     $('save').hidden = !canShareFiles;
-    $('copy-fallback').hidden = $('share-note').hidden = $('save-error').hidden = true;
+    $('share-note').textContent = SHARE_HINT;
+    $('share-note').hidden = !canShareFiles;
+    $('copy-fallback').hidden = $('save-error').hidden = true;
   }
 
   // Letters and digits only, so the file name is safe everywhere.
@@ -464,6 +470,7 @@
     $('save-error').hidden = true;
     try {
       const file = state.result.file || await state.result.ready.catch(() => makeFile(state.result));
+      if (inApp) { await holdToSave(file); btn.removeAttribute('aria-busy'); return; }
       const url = URL.createObjectURL(file);
       const a = document.createElement('a');
       a.href = url;
@@ -484,6 +491,17 @@
     btn.removeAttribute('aria-busy');
   }
 
+  async function holdToSave(file) {
+    const src = await new Promise((ok, no) => {
+      const reader = new FileReader();
+      reader.onload = () => ok(reader.result); reader.onerror = no;
+      reader.readAsDataURL(file);
+    });
+    $('hold-img').src = src;
+    sfx('open');
+    $('hold').showModal();
+  }
+
   async function shareWish() {
     if (!state.result) return;
     if (!canShareFiles) { saveImage($('share')); return; }
@@ -495,7 +513,7 @@
       if (!navigator.userActivation?.isActive) return;
     }
     // Copy the invite link first, ready for a link sticker. It isn't waited for, so the menu opens at once.
-    navigator.clipboard?.writeText(inviteLink()).then(() => { $('share-note').hidden = false; }, () => {});
+    navigator.clipboard?.writeText(inviteLink()).then(() => { $('share-note').textContent = 'Link copied. Add it with a link sticker.'; }, () => {});
     try {
       await navigator.share({ files: [state.result.file] });
     } catch (err) {
@@ -556,8 +574,7 @@
   let cursorEl = null;
 
   function activeRoot() {
-    const box = $('jukebox');
-    return box.open ? box : document.querySelector('.screen:not([hidden])');
+    return document.querySelector('dialog[open]') || document.querySelector('.screen:not([hidden])');
   }
 
   // Everything the player can land on in the current screen, in reading order.
@@ -601,7 +618,8 @@
 
   // B: go back, or close the jukebox.
   function pressB() {
-    if ($('jukebox').open) { $('jukebox').close(); return; }
+    const box = document.querySelector('dialog[open]');
+    if (box) { box.close(); return; }
     if (!$('quiz').hidden) { goBack(); return; }
     sfx('error');
   }
@@ -639,7 +657,7 @@
         e.preventDefault();
         move(e.key === 'ArrowUp' ? -1 : 1);
         flash(document.querySelector(e.key === 'ArrowUp' ? '.dpad-up' : '.dpad-down'));
-      } else if (e.key === 'Escape' && !$('jukebox').open && !typing && !$('quiz').hidden) {
+      } else if (e.key === 'Escape' && !document.querySelector('dialog[open]') && !typing && !$('quiz').hidden) {
         flash($('btn-b'));
         pressB();
       }
@@ -725,6 +743,7 @@
   $('again').addEventListener('click', playAgain);
   $('share').addEventListener('click', shareWish);
   $('save').addEventListener('click', () => saveImage($('save')));
+  $('hold-close').addEventListener('click', () => $('hold').close());
   $('invite').addEventListener('click', invite);
   $('copy-field').addEventListener('focus', (e) => e.target.select());
   window.XMAS.app = { score, cleanName };

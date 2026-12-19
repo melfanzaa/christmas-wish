@@ -38,8 +38,9 @@ Deadline: live by 17 Dec 2026.
 2. Five questions, one per screen: leave, do, who, plan, feel. Back button, 6 Christmas lights (the sixth is the wish).
 3. The wish: two editable lines, "This Christmas, I will…" and "In 2027, I will…" (max 60 characters each, at least one filled).
 4. Reveal: a gift shakes ("Saying goodbye to <first answer>…"), then a snow globe rises out with the player's name on its plate.
-5. Wish card, then: "Share my wish" (opens the phone's share menu with the picture, and copies the invite link for a link sticker),
-   "Invite a friend", "Save image", "Start over". Without file sharing, the main button is "Save image".
+5. Wish card, then: "Share to Story" (opens the phone's share menu with the picture, and copies the invite link for a link sticker),
+   "Invite a friend", "Save image", "Start over". On computers, the main button is "Save image".
+   A website cannot open Instagram's Story editor directly. Inside Instagram's own browser, saving shows the picture to hold and save.
 
 ## Sound
 - `js/audio.js`: chiptune carols made live with Web Audio (no audio files): Jingle Bells, Deck the Halls,
@@ -70,6 +71,7 @@ Most picks of a letter chooses the keeper; on a tie, the later answer wins. A = 
 ## Wish card (1080x1920, for Stories)
 - Drawn on a canvas by `js/wish-card.js` over a photo in `assets/wish/`. What you see is exactly the PNG that gets shared.
 - No words in the top and bottom 250px, where Story buttons sit. Long wishes shrink to fit.
+- Credit under the globe: "Created by @melfanzaa" (`CREDIT` in `js/wish-card.js`).
 - Photos are rendered by `node tools/make-globes.mjs` from `dev/globe.html`; re-run after changing a sprite or `js/globe.js`.
   Preview with your own words at `dev/wish.html`.
 
