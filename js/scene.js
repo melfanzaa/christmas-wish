@@ -729,6 +729,7 @@ class Stage {
 
   frame(ms) {
     const dt = Math.min(0.05, (ms - (this.last || ms)) / 1000);
+    const real = Math.min(0.25, (ms - (this.last || ms)) / 1000);
     this.last = ms;
 
     // Buttons follow the page: a tap, the keyboard and the D-pad all press them.
@@ -788,7 +789,7 @@ class Stage {
     this.glass.material.map.offset.x = (az + 0.4) * 0.9;
 
     // Lights down on the machine, spotlight up on the prize.
-    this.prize.update(dt, ms, this.showing);
+    this.prize.update(dt, ms, this.showing, real);
     const dim = this.prize.dim;
     this.key.intensity = 1250 * (1 - 0.72 * dim);
     this.scene.environmentIntensity = 0.55 * (1 - 0.25 * dim);

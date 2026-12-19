@@ -496,7 +496,7 @@
       const now = performance.now();
       if (jolt > 9 && now - motion.at > 90) {          // a real shake, not walking or turning the phone
         motion.at = now;
-        window.XMAS.stage?.shake(0.065);
+        window.XMAS.stage?.shake(0.125);
       }
     } else motion.felt?.();                            // the sensor works: say so on screen
     motion.last = { x: a.x, y: a.y, z: a.z };
@@ -543,42 +543,51 @@
       const next = $('see-card');
       const hint = $('spin-hint');
       next.hidden = hint.hidden = false;
-      [next, hint].forEach((el) => el.classList.add('is-waiting'));
-      next.disabled = true;
+      [next, hint].forEach((el) => el.classList.remove('is-waiting'));
+      next.disabled = false;
       const meter = $('meter');
-      const shakeNow = () => stage.shake(0.1);
+      let isOpen = false, tapped = 0;
+      const shakeNow = () => { tapped = performance.now(); stage.shake(); };
       setLabel(next, 'Shake it!');
-      hint.textContent = 'Keep tapping to open it';
+      hint.textContent = 'Tap fast to open it';
       motion.felt = () => { hint.textContent = 'Shake your phone, or tap'; };
       if (motion.last) motion.felt();
+      meter.style.setProperty('--power', 0);
+      meter.hidden = false;
+      next.addEventListener('click', shakeNow);
+      next.focus({ preventScroll: true });
+      const opened = () => {
+        isOpen = true;                // the panel is never empty: the words and the button are ready while the globe rises
+        next.removeEventListener('click', shakeNow);
+        motion.felt = null;
+        meter.hidden = true;
+        setLabel(next, 'See my wish');
+        hint.textContent = motion.last ? 'Shake again for more snow' : 'Drag to shake the snow';
+        status.textContent = safe;
+      };
       const onShake = (power) => {
         meter.style.setProperty('--power', Math.floor(power * 10 + 0.001) / 10);
-        if (power === 0) {                  // the gift has landed: over to the player
-          meter.hidden = false;
-          [next, hint].forEach((el) => el.classList.remove('is-waiting'));
-          next.disabled = false;
-          next.addEventListener('click', shakeNow);
-          next.focus({ preventScroll: true });
-        } else if (power >= 1) {
-          next.removeEventListener('click', shakeNow);
-          [next, hint].forEach((el) => el.classList.add('is-waiting'));
-          next.disabled = true;
+        if (power >= 1 && !isOpen && stage.prize.shaking?.done) {
+          opened();
           if (onPhone) navigator.vibrate?.(60);
         }
       };
+      // Fast taps that run on after the lid pops must not skip the globe: going on takes a tap after a short pause.
+      let up = false;
+      const goOn = new Promise((go) => {
+        const onTap = () => {
+          if (!isOpen) return;
+          const now = performance.now(), late = now - tapped < 400;
+          tapped = now;
+          if (up && !late) { next.removeEventListener('click', onTap); go(); }
+        };
+        next.addEventListener('click', onTap);
+      });
       await stage.reveal({ id: keeper.id, sprite: keeper.sprite, name: state.name, scene: sky, thing, sfx, onShake });
-      next.removeEventListener('click', shakeNow);      // also when the 3D stopped halfway
-      meter.hidden = true;
-      motion.felt = null;
-      setLabel(next, 'See my wish');
-      hint.textContent = motion.last ? 'Shake again for more snow' : 'Drag to shake the snow';
-      status.textContent = safe;
+      if (!isOpen) opened();         // shaken open in the air, or the 3D stopped halfway
       sfx('fanfare');
-      await wait(500);                      // so the last fast taps don't skip the globe
-      [next, hint].forEach((el) => el.classList.remove('is-waiting'));
-      next.disabled = false;
-      next.focus({ preventScroll: true });
-      await new Promise((go) => next.addEventListener('click', go, { once: true }));
+      up = true;
+      await goOn;
       next.hidden = hint.hidden = true;
       sfx('next');
       await ready;
@@ -590,16 +599,16 @@
     }
 
     if (reduceMotion.matches) {
-      await wait(900);
+      await wait(400);
       sfx('pop');
       await Promise.all([
         lid.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'both' }).finished,
         char.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, fill: 'both' }).finished,
       ]);
     } else {
-      // ~2s shake, building up, then the lid pops and the character jumps out.
-      const shake = { duration: 650, iterations: 3, easing: 'linear' };
-      for (let i = 0; i < 9; i++) setTimeout(() => sfx('rattle'), i * 217);
+      // ~1.2s shake, building up, then the lid pops and the character jumps out.
+      const shake = { duration: 600, iterations: 2, easing: 'linear' };
+      for (let i = 0; i < 6; i++) setTimeout(() => sfx('rattle'), i * 200);
       await gift.animate([
         { rotate: '0deg' }, { rotate: '-3deg' }, { rotate: '3deg' }, { rotate: '-5deg' },
         { rotate: '5deg' }, { rotate: '-6deg' }, { rotate: '0deg' },
@@ -617,7 +626,7 @@
 
     status.textContent = safe;
     sfx('fanfare');
-    await Promise.all([ready, wait(1800)]);
+    await Promise.all([ready, wait(1400)]);
     show('result');
     $('result-title').focus?.();
   }

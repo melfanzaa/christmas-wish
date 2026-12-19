@@ -366,21 +366,21 @@ export class Prize {
     g.rotation.set(0, VIEW_AZ - 0.42, 0);
     g.scale.setScalar(0.001);
 
-    // Out of the machine, up, and down onto the snow.
-    await this.wait(850);
+    // Out of the machine, up, and down onto the snow. Shakes on the way already count.
+    this.shaking = { power: 0, kick: 0, phase: 0, idle: 0, rattled: 0, sfx, onShake, done: null };
+    await this.wait(250);
     const from = new THREE.Vector3(0, 1.4, 1.6).sub(SPOT);
-    await this.tween(820, (t) => {
+    await this.tween(620, (t) => {
       g.position.lerpVectors(from, new THREE.Vector3(), t);
       g.position.y = from.y * (1 - t) + Math.sin(t * Math.PI) * 2.6;
       g.scale.setScalar(0.25 + 0.75 * t);
       g.rotation.z = (1 - t) * 0.9;
     }, ease.linear);
     sfx('rattle');
-    await this.tween(260, (t) => { const q = Math.sin(t * Math.PI) * 0.12; g.scale.set(1 + q * 0.6, 1 - q, 1 + q * 0.6); }, ease.linear);
+    this.tween(260, (t) => { const q = Math.sin(t * Math.PI) * 0.12; g.scale.set(1 + q * 0.6, 1 - q, 1 + q * 0.6); }, ease.linear);
 
     // The player shakes it open: by moving the phone, tapping the gift, or the button.
-    onShake(0);
-    await this.waitForShakes(sfx, onShake);
+    await this.waitForShakes();
     g.rotation.x = g.rotation.z = 0; g.position.y = 0;
 
     // Pop.
@@ -392,7 +392,7 @@ export class Prize {
     }, (t) => 1 - (1 - t) ** 2).then(() => { this.lid.visible = false; });
     this.tween(900, (t) => { this.inner.intensity = 10 + Math.sin(t * Math.PI) * 60; }, ease.linear);
     this.stand.visible = true;
-    await this.tween(950, (t) => {
+    await this.tween(750, (t) => {
       this.stand.position.y = -1.2 + (GIFT_H + 0.06 + 1.2) * t;
       this.stand.scale.setScalar(Math.max(0.01, 0.45 + 0.55 * t));
       this.turn.yaw = (1 - t) * -Math.PI * 2;
@@ -400,13 +400,13 @@ export class Prize {
     this.turn.yaw = 0; this.turn.free = true; this.turn.since = performance.now();
   }
 
-  waitForShakes(sfx, onShake) {
-    if (this.over) return Promise.resolve();
-    return new Promise((done) => { this.shaking = { power: 0, kick: 0, phase: 0, idle: 0, rattled: 0, sfx, onShake, done }; });
+  waitForShakes() {
+    if (this.over || !this.shaking) return Promise.resolve();
+    return new Promise((done) => { this.shaking.done = done; });
   }
 
   // One shake. While the gift is closed it fills the meter; after that it stirs the snow in the globe.
-  shake(amount = 0.1) {
+  shake(amount = 0.2) {
     const s = this.shaking;
     if (s) {
       s.power = Math.min(1, s.power + amount);
@@ -422,9 +422,9 @@ export class Prize {
 
   updateShaking(dt) {
     const s = this.shaking;
-    if (!s) return;
+    if (!s?.done) return;                       // still in the air
     s.idle += dt;
-    if (s.idle > 8) { s.power = Math.min(1, s.power + dt * 0.3); s.kick = Math.max(s.kick, 0.5); s.onShake(s.power); }   // nobody gets stuck here
+    if (s.idle > 3) { s.power = Math.min(1, s.power + dt); s.kick = Math.max(s.kick, 0.5); s.onShake(s.power); }   // nobody gets stuck here
     s.kick *= Math.exp(-dt * 4.5);
     s.phase += dt * 30;
     const a = s.kick * (0.45 + s.power * 0.55), hint = Math.max(0, Math.sin(s.phase / 14)) ** 12 * 0.25 * (1 - s.kick);
@@ -448,7 +448,7 @@ export class Prize {
     const home = this.cardHome, from = SPOT.clone().setY(1);
     this.wait(350).then(() => this.tween(450, (t) => { this.gift.scale.setScalar(Math.max(0.001, 1 - t)); this.inner.intensity = 10 * (1 - t); }, ease.inOut))
       .then(() => { this.gift.visible = false; });
-    await this.tween(1150, (t) => {
+    await this.tween(900, (t) => {
       this.card.position.lerpVectors(from, home, t);
       this.card.scale.setScalar(0.15 + 0.85 * t);
       this.turn.yaw = (1 - t) * -Math.PI * 4;
@@ -466,7 +466,7 @@ export class Prize {
 
   /* ---------- turning things by hand ---------- */
 
-  grab() { if (this.shaking) { this.shake(0.1); return; } this.turn.held = true; this.turn.vy = 0; }
+  grab() { if (this.shaking) { this.shake(); return; } this.turn.held = true; this.turn.vy = 0; }
   drag(dx, dy) {
     const t = this.turn;
     if (!t.held || !t.free) return;
@@ -477,14 +477,15 @@ export class Prize {
 
   finish() {                                    // the stage is closing: let anything that waits carry on
     this.over = true;
-    this.shaking?.done(); this.shaking = null;
+    this.shaking?.done?.(); this.shaking = null;
     this.tweens.forEach((w) => { w.step(1); w.done(); });
     this.tweens.clear();
   }
 
-  update(dt, ms, showing) {
+  // real: the true time since the last frame, so a slow phone drops frames instead of playing in slow motion.
+  update(dt, ms, showing, real = dt) {
     this.tweens.forEach((w) => {
-      w.t = Math.min(1, w.t + (dt * 1000) / w.ms);
+      w.t = Math.min(1, w.t + (real * 1000) / w.ms);
       w.step(w.t === 1 ? 1 : w.curve(w.t));
       if (w.t === 1) { this.tweens.delete(w); w.done(); }
     });
@@ -493,7 +494,7 @@ export class Prize {
     this.spot.intensity = this.dim * 560;
     this.spot.castShadow = showing;
     if (!showing) return;
-    this.updateShaking(dt);
+    this.updateShaking(real);
 
     const t = this.turn;
     if (t.free && !t.held) {
