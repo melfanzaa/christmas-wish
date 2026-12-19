@@ -1,6 +1,8 @@
 # Make a Christmas Wish
 
-(Started as "What's Your Christmas Personality?"; the repo and URL keep that name.)
+Live at https://melfanzaa.github.io/christmas-wish/ (repo `melfanzaa/christmas-wish`).
+Started as "What's Your Christmas Personality?"; the local folder still has that name.
+
 A mobile-first game: answer 5 small questions, edit the wish they build, unwrap it, and share it as a Story card. UI copy in simple English.
 Deadline: live by 17 Dec 2026.
 

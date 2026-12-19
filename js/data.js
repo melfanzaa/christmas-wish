@@ -6,7 +6,7 @@
 
   const SITE = {
     // Final GitHub Pages URL. After changing it, run: python3 tools/make-pages.py
-    url: 'https://melfanzaa.github.io/christmas-personality/',
+    url: 'https://melfanzaa.github.io/christmas-wish/',
   };
 
   // Who keeps the wish. Most picks of a letter wins.
