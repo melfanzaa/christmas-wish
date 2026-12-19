@@ -68,6 +68,16 @@
     },
   ];
 
+  // The sky on the card. Picked from the name and the answers, so friends with the same keeper
+  // often get a different picture, and the same game always gives the same one.
+  const SCENES = ['night', 'aurora', 'golden'];
+  function pickScene(name, answers) {
+    let h = 2166136261;
+    for (const ch of [name, ...answers].join('|')) h = Math.imul(h ^ ch.codePointAt(0), 16777619);
+    h = Math.imul(h ^ (h >>> 16), 0x45d9f3b); h ^= h >>> 16;
+    return SCENES[(h >>> 0) % SCENES.length];
+  }
+
   const LEADS = ['This Christmas, I will', 'In 2027, I will'];
 
   const say = (o) => o.say || o.t.charAt(0).toLowerCase() + o.t.slice(1);
@@ -77,5 +87,5 @@
     return [`${say(act)} ${say(who)}.`, `${say(plan)}, and feel ${say(feel)}.`];
   }
 
-  window.XMAS = { ROOT, SITE, KEEPERS, QUESTIONS, LEADS, say, makeWish };
+  window.XMAS = { ROOT, SITE, KEEPERS, QUESTIONS, LEADS, SCENES, pickScene, say, makeWish };
 })();

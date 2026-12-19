@@ -2,19 +2,36 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
-// Each wish keeper has its own night.
+// Each wish keeper has three skies (SCENES in js/data.js): 12 cards in all.
+// top, mid: sky. glow: horizon or aurora colors. snow: ground. rim: light on the glass. base: lacquer.
 export const MOOD = {
-  elf:      { top: '#2A0A10', mid: '#5A1620', snow: '#7E6670', rim: '#FF9C7A', base: '#14432F' },
-  reindeer: { top: '#07201A', mid: '#12463A', snow: '#5C8C93', rim: '#FFD08A', base: '#5E1418' },
-  santa:    { top: '#0A1430', mid: '#1B356B', snow: '#64799F', rim: '#A8CBFF', base: '#6B161A' },
-  grouch:   { top: '#1E1030', mid: '#4A2A66', snow: '#7E6C99', rim: '#FFB0D0', base: '#22304F' },
+  elf: {
+    night:  { top: '#2A0A10', mid: '#5A1620', snow: '#7E6670', rim: '#FF9C7A', base: '#14432F' },
+    aurora: { top: '#1A0A1C', mid: '#3A1234', glow: ['#FF6F8E', '#5FE0A0'], snow: '#75647F', rim: '#FF9DB4', base: '#7A1420' },
+    golden: { top: '#2B0B10', mid: '#8A2C20', glow: ['#F28A3C'], snow: '#9C8A98', rim: '#FFB070', base: '#1E5A3C' },
+  },
+  reindeer: {
+    night:  { top: '#07201A', mid: '#12463A', snow: '#5C8C93', rim: '#FFD08A', base: '#5E1418' },
+    aurora: { top: '#03161A', mid: '#0B3B40', glow: ['#4FF0A8', '#38B6C8'], snow: '#55808C', rim: '#8CF5CF', base: '#5A3A1C' },
+    golden: { top: '#1C190B', mid: '#75561B', glow: ['#F5BC4E'], snow: '#98938F', rim: '#FFD98A', base: '#1D4A3A' },
+  },
+  santa: {
+    night:  { top: '#0A1430', mid: '#1B356B', snow: '#64799F', rim: '#A8CBFF', base: '#6B161A' },
+    aurora: { top: '#050D28', mid: '#122A66', glow: ['#4FC8FF', '#8A6BFF'], snow: '#5C6FA6', rim: '#9CD4FF', base: '#233A86' },
+    golden: { top: '#13173A', mid: '#70435F', glow: ['#F7A66C'], snow: '#9088A6', rim: '#FFC79A', base: '#7A1A1E' },
+  },
+  grouch: {
+    night:  { top: '#1E1030', mid: '#4A2A66', snow: '#7E6C99', rim: '#FFB0D0', base: '#22304F' },
+    aurora: { top: '#140A2A', mid: '#33206A', glow: ['#C07BFF', '#4FE0C8'], snow: '#6C64A0', rim: '#C9A8FF', base: '#4A1F5E' },
+    golden: { top: '#24102C', mid: '#85395F', glow: ['#FF9C8C'], snow: '#9A82A6', rim: '#FFB8B0', base: '#33254F' },
+  },
 };
 
 // Glass centre is at 0. FLOOR is the bottom of the base, SNOW_Y the snow line inside.
 export const R = 2.02, INNER = R * 0.965, FLOOR = -2.95, SNOW_Y = -1.18, PLATE_Y = FLOOR + 0.69;
 
-export function buildGlobe(id, figure) {
-  const mood = MOOD[id], group = new THREE.Group();
+export function buildGlobe(id, figure, scene = 'night') {
+  const mood = MOOD[id][scene], group = new THREE.Group();
   const add = (geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; group.add(m); return m; };
   const lathe = (pts) => new THREE.LatheGeometry(pts.map((q) => new THREE.Vector2(...q)), 128);
 

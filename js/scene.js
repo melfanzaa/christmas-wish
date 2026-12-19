@@ -703,9 +703,9 @@ class Stage {
   get showing() { return this.view === 'gift' || this.view === 'card'; }
 
   // Called by js/app.js. Each resolves when the show is over.
-  async reveal({ id, sprite, name, sfx, onShake }) {
+  async reveal({ id, sprite, name, scene, sfx, onShake }) {
     const image = await loadImage(sprite);
-    await this.prize.open({ image, id, name, sfx, onShake });
+    await this.prize.open({ image, id, name, scene, sfx, onShake });
   }
   shake(amount) { this.prize.shake(amount); }
   deal(opts) { return this.prize.deal(opts); }

@@ -1,6 +1,6 @@
 /* Flow: welcome → 5 questions → edit the wish → gift reveal → wish card. */
 (function () {
-  const { ROOT, KEEPERS, QUESTIONS, LEADS, say, makeWish, wishCard, audio } = window.XMAS;
+  const { ROOT, KEEPERS, QUESTIONS, LEADS, pickScene, say, makeWish, wishCard, audio } = window.XMAS;
   const sfx = (name) => audio.sfx(name);
   const $ = (id) => document.getElementById(id);
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -359,6 +359,7 @@
 
   async function reveal() {
     const keeper = KEEPERS[score(state.picks.map((p) => p.type))];
+    const sky = pickScene(state.name, state.picks.map((p) => p.t));
     const safe = `${keeper.name} is keeping your wish safe.`;
     const status = $('reveal-status');
     const gift = document.querySelector('.gift');
@@ -372,7 +373,7 @@
     show('reveal');
 
     // Start drawing the card now so it is ready when the reveal ends.
-    const ready = drawResult(keeper);
+    const ready = drawResult(keeper, sky);
 
     const stage = window.XMAS.stage;
     if (stage) {
@@ -403,7 +404,7 @@
           if (onPhone) navigator.vibrate?.(60);
         }
       };
-      await stage.reveal({ id: keeper.id, sprite: keeper.sprite, name: state.name, sfx, onShake });
+      await stage.reveal({ id: keeper.id, sprite: keeper.sprite, name: state.name, scene: sky, sfx, onShake });
       next.removeEventListener('click', shakeNow);      // also when the 3D stopped halfway
       meter.hidden = true;
       motion.felt = null;
@@ -461,13 +462,13 @@
 
   /* ---------- result ---------- */
 
-  async function drawResult(keeper) {
+  async function drawResult(keeper, scene) {
     const canvas = $('card');
     const parts = LEADS.map((lead, i) => ({ lead, text: state.wish[i] })).filter((p) => p.text);
     const result = state.result = { keeper, file: null };
     resetActions();
     canvas.setAttribute('aria-label', `${state.name}’s wish. ${parts.map((p) => `${p.lead} ${p.text}`).join(' ')}`);
-    result.drawn = wishCard.draw(canvas, { id: keeper.id, name: state.name, parts });
+    result.drawn = wishCard.draw(canvas, { id: keeper.id, scene, name: state.name, parts });
     // The file is made ahead of time: phones only open the share menu straight after a tap.
     result.ready = result.drawn.then(() => makeFile(result));
     result.ready.catch(() => {});

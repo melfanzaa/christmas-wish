@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- Draws the photo behind a wish card: one cube character in a snow globe, 1080x1920.
-     Rendered to assets/wish/<id>.jpg by tools/make-globes.mjs. Open with ?c=elf|reindeer|santa|grouch -->
+     Rendered to assets/wish/<id>-<scene>.jpg by tools/make-globes.mjs. Open with ?c=elf|reindeer|santa|grouch&s=night|aurora|golden -->
 <html lang="en"><head><meta charset="utf-8"><title>Snow globe</title>
 <style>body{margin:0;background:#000}canvas{display:block}</style>
 <script type="importmap">{ "imports": {
@@ -12,7 +12,8 @@ import { buildFigure } from '../js/prize.js';
 import { MOOD, INNER as inner, FLOOR, SNOW_Y as snowY, PLATE_Y, buildGlobe } from '../js/globe.js';
 
 const id = new URLSearchParams(location.search).get('c') || 'elf';
-const M = MOOD[id];
+const sky = new URLSearchParams(location.search).get('s') || 'night';
+const M = MOOD[id][sky];
 const W = 1080, H = 1920, PX = 136, CY = 1150;      // px per unit; globe centre on the card
 
 const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -28,6 +29,63 @@ const cam = new THREE.PerspectiveCamera(fov, W / H, 1, 120);
 cam.position.set(0, Math.sin(el) * dist, Math.cos(el) * dist); cam.lookAt(0, 0, 0);
 cam.setViewOffset(W, H, 0, H / 2 - CY, W, H);
 
+// Aurora and golden hour. The words sit above y 825, so the light stays low or soft up there.
+function paintSky(c, g) {
+  c.width = W; c.height = H;
+  const fill = (stops) => { const d = g.createLinearGradient(0, 0, 0, H); stops.forEach(([at, color]) => d.addColorStop(at, color)); g.fillStyle = d; g.fillRect(0, 0, W, H); };
+  const HORIZON = 1345;
+  if (sky === 'aurora') {
+    fill([[0, M.top], [0.4, M.top], [0.7, M.mid], [1, M.top]]);
+    for (let i = 0; i < 190; i++) {
+      const s = rnd() < 0.12 ? 4 : 2;
+      g.globalAlpha = 0.15 + rnd() * 0.5; g.fillStyle = '#FFFFFF'; g.fillRect(Math.floor(rnd() * W), Math.floor(rnd() * HORIZON), s, s);
+    }
+    // Curtains of light: thin columns on a wavy line, bright at the foot, fading upwards.
+    g.globalCompositeOperation = 'lighter';
+    [[1060, 520, 0, 0.5, 1.0], [880, 560, 1, 0.34, 2.6], [1200, 420, 0, 0.3, 4.4]].forEach(([y, tall, k, power, ph]) => {
+      g.filter = 'blur(9px)';
+      for (let x = -20; x < W + 20; x += 6) {
+        const foot = y + Math.sin(x / 190 + ph) * 85 + Math.sin(x / 71 + ph * 2) * 24;
+        const h = tall * (0.65 + 0.35 * Math.sin(x / 47 + ph * 3) * Math.sin(x / 23 + ph));
+        const a = power * (0.55 + 0.45 * Math.sin(x / 130 + ph * 1.7));
+        const d = g.createLinearGradient(0, foot - h, 0, foot + 40);
+        d.addColorStop(0, M.glow[1 - k] + '00'); d.addColorStop(0.55, M.glow[1 - k] + '55'); d.addColorStop(0.9, M.glow[k]); d.addColorStop(1, M.glow[k] + '00');
+        g.globalAlpha = a; g.fillStyle = d; g.fillRect(x, foot - h, 7, h + 40);
+      }
+    });
+    g.filter = 'none'; g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+  } else {
+    fill([[0, M.top], [0.36, M.top], [0.55, M.mid], [0.69, M.glow[0]], [0.72, M.mid], [1, M.top]]);
+    const sun = g.createRadialGradient(835, 1235, 0, 835, 1235, 430);
+    sun.addColorStop(0, '#FFF3CF'); sun.addColorStop(0.16, '#FFE3A0'); sun.addColorStop(0.2, M.glow[0] + 'CC'); sun.addColorStop(1, M.glow[0] + '00');
+    g.fillStyle = sun; g.fillRect(0, 780, W, 900);
+    // Long thin clouds catching the light
+    g.filter = 'blur(5px)';
+    for (let i = 0; i < 11; i++) {
+      g.globalAlpha = 0.1 + rnd() * 0.22; g.fillStyle = i % 3 ? M.glow[0] : '#FFE6B8';
+      g.beginPath(); g.ellipse(rnd() * W, 900 + rnd() * 330, 120 + rnd() * 240, 4 + rnd() * 9, 0, 0, 7); g.fill();
+    }
+    g.filter = 'none'; g.globalAlpha = 1;
+    // Far hills
+    [[1250, 60, 0.55, 210], [1300, 40, 0.8, 130]].forEach(([y, h, a, w], k) => {
+      g.globalAlpha = a; g.fillStyle = M.mid; g.beginPath(); g.moveTo(0, H);
+      for (let x = 0; x <= W; x += 6) g.lineTo(x, y + Math.sin(x / w + k * 2 + 1) * h * 0.6 + Math.sin(x / 57 + k) * 9);
+      g.lineTo(W, H); g.fill();
+    });
+    g.globalAlpha = 1;
+  }
+  // Pines along the edge of the snow
+  g.fillStyle = M.top;
+  for (let i = 0; i < 26; i++) {
+    const side = i % 2, x = side ? W - rnd() * 330 : rnd() * 330, edge = 1 - Math.min(x, W - x) / 330;
+    const h = 70 + edge * 170 * (0.6 + rnd() * 0.5), w = h * 0.36, base = HORIZON + 50;
+    for (let k = 0; k < 5; k++) {
+      const ty = base - h + (h * k) / 5.4, tw = (w * (k + 1.4)) / 6.4, th = h / 3.4;
+      g.beginPath(); g.moveTo(x, ty); g.lineTo(x + tw, ty + th); g.lineTo(x - tw, ty + th); g.fill();
+    }
+  }
+}
+
 // Backdrop
 {
   const c = document.createElement('canvas'); c.width = 540; c.height = 960;
@@ -38,7 +96,8 @@ cam.setViewOffset(W, H, 0, H / 2 - CY, W, H);
   const glow = g.createRadialGradient(270, CY / 2, 20, 270, CY / 2, 330);
   glow.addColorStop(0, M.mid); glow.addColorStop(1, M.mid + '00');
   g.globalAlpha = 0.9; g.fillStyle = glow; g.fillRect(0, 0, 540, 960); g.globalAlpha = 1;
-  const px = g.getImageData(0, 0, 540, 960);              // a little grain, so the gradient has no bands
+  if (sky !== 'night') paintSky(c, g);
+  const px = g.getImageData(0, 0, c.width, c.height);              // a little grain, so the gradient has no bands
   for (let i = 0; i < px.data.length; i += 4) { const n = (rnd() - 0.5) * 7; for (let k = 0; k < 3; k++) px.data[i + k] += n; }
   g.putImageData(px, 0, 0);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
@@ -62,7 +121,7 @@ cam.setViewOffset(W, H, 0, H / 2 - CY, W, H);
 }
 
 // Lights
-const key = new THREE.SpotLight('#FFE0B8', 820, 0, 0.23, 1, 2);
+const key = new THREE.SpotLight(sky === 'golden' ? '#FFC98A' : sky === 'aurora' ? '#EAF2FF' : '#FFE0B8', 820, 0, 0.23, 1, 2);
 key.position.set(-6, 9, 11); key.castShadow = true; key.shadow.mapSize.set(4096, 4096); key.shadow.radius = 6; key.shadow.normalBias = 0.02;
 key.shadow.camera.near = 4; key.shadow.camera.far = 30;
 const rim = new THREE.DirectionalLight(M.rim, 1.9); rim.position.set(6, 5, -8);
@@ -70,7 +129,7 @@ const warm = new THREE.PointLight('#FFC27A', 16, 7, 2); warm.position.set(0, 1.5
 scene.add(key, key.target, rim, warm, new THREE.HemisphereLight(M.rim, M.top, 0.35));
 
 // Out-of-focus tree lights, low and to the sides
-{
+if (sky === 'night') {
   const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
   const d = g.createRadialGradient(128, 128, 0, 128, 128, 126);
   d.addColorStop(0, 'rgba(255,255,255,.5)'); d.addColorStop(0.8, 'rgba(255,255,255,.62)'); d.addColorStop(0.92, 'rgba(255,255,255,.9)'); d.addColorStop(1, 'rgba(255,255,255,0)');
@@ -99,7 +158,7 @@ scene.add(key, key.target, rim, warm, new THREE.HemisphereLight(M.rim, M.top, 0.
 
 // Inside: snow, the character, and flakes as tiny cubes
 const image = await new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.src = `../assets/characters/${id}.svg`; });
-scene.add(buildGlobe(id, buildFigure(image, id)).group);
+scene.add(buildGlobe(id, buildFigure(image, id), sky).group);
 {
   const n = 170, f = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: '#FFFFFF', emissive: '#FFFFFF', emissiveIntensity: 0.35, roughness: 0.6 }), n);
   const o = new THREE.Object3D();

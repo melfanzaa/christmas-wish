@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Render the snow globes behind the wish cards: node tools/make-globes.mjs [elf ...]
-// Opens dev/globe.html in headless Chrome and saves assets/wish/<id>.jpg (1080x1920).
+// Opens dev/globe.html in headless Chrome and saves assets/wish/<id>-<scene>.jpg (1080x1920).
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -33,11 +33,12 @@ try {
   const send = (method, params = {}) => new Promise((ok) => { wait.set(++n, ok); ws.send(JSON.stringify({ id: n, method, params })); });
   const ev = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true })).result.value;
   await send('Runtime.enable'); await send('Page.enable');
-  for (const id of ids) {
-    await send('Page.navigate', { url: `http://127.0.0.1:8126/dev/globe.html?c=${id}` });
-    for (let i = 0; i < 80; i++) { await sleep(250); if ((await ev('document.title')) === 'done' && (await ev('location.search')) === `?c=${id}`) break; }
+  for (const id of ids) for (const scene of ['night', 'aurora', 'golden']) {
+    const query = `?c=${id}&s=${scene}`;
+    await send('Page.navigate', { url: `http://127.0.0.1:8126/dev/globe.html${query}` });
+    for (let i = 0; i < 80; i++) { await sleep(250); if ((await ev('document.title')) === 'done' && (await ev('location.search')) === query) break; }
     const data = await ev("document.querySelector('canvas').toDataURL('image/jpeg', .9)");
-    writeFileSync(join(root, 'assets/wish', `${id}.jpg`), Buffer.from(data.split(',')[1], 'base64'));
-    console.log(`wrote assets/wish/${id}.jpg`, 'plate', await ev('JSON.stringify(plateAt)'));
+    writeFileSync(join(root, 'assets/wish', `${id}-${scene}.jpg`), Buffer.from(data.split(',')[1], 'base64'));
+    console.log(`wrote assets/wish/${id}-${scene}.jpg`, 'plate', await ev('JSON.stringify(plateAt)'));
   }
 } finally { chrome.kill(); server.close(); await sleep(300); rmSync(profile, { recursive: true, force: true }); process.exit(); }

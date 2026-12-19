@@ -56,10 +56,10 @@
   }
 
   // parts: [{ lead: 'This Christmas, I will', text: 'slow down.' }, …]. Always drawn as plain text.
-  async function draw(canvas, { id, name, parts }) {
+  async function draw(canvas, { id, scene = 'night', name, parts }) {
     const clean = parts.map((p) => ({ lead: tidy(p.lead), text: tidy(p.text) })).filter((p) => p.text);
     const [photo] = await Promise.all([
-      loadImage(new URL(`assets/wish/${id}.jpg`, ROOT).href),
+      loadImage(new URL(`assets/wish/${id}-${scene}.jpg`, ROOT).href),
       document.fonts.load(`400 120px ${SERIF}`, 'wish’'), document.fonts.load(`400 54px ${PIXEL}`, 'wish’'),
     ]);
     canvas.width = W; canvas.height = H;
@@ -89,7 +89,8 @@
     g.fillStyle = '#3A1E08'; g.fillText(who, PLATE.x, PLATE.y);
 
     const shade = g.createLinearGradient(0, 1592, 0, H);
-    shade.addColorStop(0, 'rgba(0,0,0,0)'); shade.addColorStop(0.2, 'rgba(0,0,0,.34)'); shade.addColorStop(1, 'rgba(0,0,0,.5)');
+    const dark = scene === 'golden' ? 0.58 : 0.42;         // sunlit snow is brighter, so the credit needs more
+    shade.addColorStop(0, 'rgba(0,0,0,0)'); shade.addColorStop(0.17, `rgba(0,0,0,${dark})`); shade.addColorStop(1, `rgba(0,0,0,${dark + 0.14})`);
     g.fillStyle = shade; g.fillRect(0, 1592, W, H - 1592);
     // Credit: two shades, so the handle is what you read.
     g.font = `400 40px ${PIXEL}`; g.letterSpacing = '1.5px'; g.textAlign = 'left'; g.textBaseline = 'alphabetic';

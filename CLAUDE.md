@@ -73,7 +73,9 @@ Answers 2 to 5 are joined into the wish by `makeWish()`, so every combination ha
 Most picks of a letter chooses the keeper; on a tie, the later answer wins. A = brave, B = rest, C = people, D = peace.
 
 ## Wish card (1080x1920, for Stories)
-- Drawn on a canvas by `js/wish-card.js` over a photo in `assets/wish/`. What you see is exactly the PNG that gets shared.
+- Drawn on a canvas by `js/wish-card.js` over a photo in `assets/wish/<keeper>-<scene>.jpg`. What you see is exactly the PNG that gets shared.
+- 12 designs: 4 keepers x 3 skies (`night`, `aurora`, `golden`). Colors are in `MOOD` (`js/globe.js`); `pickScene()` in `js/data.js`
+  picks the sky from the name and the answers, so the same game always gives the same card. The 3D globe uses the same colors.
 - No words in the top and bottom 250px, where Story buttons sit. Long wishes shrink to fit.
 - Credit under the globe: "Created by @melfanzaa" (`CREDIT` in `js/wish-card.js`).
 - Photos are rendered by `node tools/make-globes.mjs` from `dev/globe.html`; re-run after changing a sprite or `js/globe.js`.

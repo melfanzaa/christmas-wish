@@ -23,7 +23,7 @@
     const type = new URLSearchParams(location.search).get('type');
     const id = TOP[type] ? type : 'reindeer', home = !TOP[type];
     document.documentElement.style.setProperty('--top', TOP[id]);
-    document.getElementById('globe').src = `../assets/wish/${id}.jpg`;
+    document.getElementById('globe').src = `../assets/wish/${id}-night.jpg`;
     document.getElementById('lead').textContent = home ? 'For Christmas and 2027' : 'I made a wish for 2027';
     document.getElementById('title').textContent = home ? 'Make a Christmas wish' : 'What’s yours?';
   </script>
