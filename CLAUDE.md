@@ -24,6 +24,13 @@ Deadline: live by 17 Dec 2026.
 - The result card keeps its trading-card look (wavy frames, sticker badges). See `references/` (inspiration only, do not copy artwork).
 - No copyrighted characters (no Grinch, no Mario, etc.).
 
+## 3D stage (default look)
+- Everything you could touch is real 3D (machine, gift, card); everything in the game is pixel. Three.js from jsDelivr, pinned in `index.html`.
+- `js/scene.js`: machine, snow, camera views (home, dock, gift, card). `js/prize.js`: gift, cube characters, tilting card. `css/stage.css`: layout while `html.is-3d` is set.
+- Text stays flat HTML. When docked, 1 world unit = 100 CSS px, so the HTML screen sits exactly on the 3D screen.
+- Cube characters are built from the sprites in `assets/characters/`; the back-of-head colors are in `HAIR` in `js/prize.js`.
+- The flat cabinet (`css/style.css` alone) is the fallback: reduced motion, no WebGL, windows under 600px tall, or `?flat`. Keep both working.
+
 ## Flow
 1. Welcome: a neutral elf waving, name input (required, max 12 chars), Start button. Animation never blocks typing.
 2. Quiz: one question per screen, tap to advance, back button, 6 Christmas lights as progress.

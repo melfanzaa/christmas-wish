@@ -31,6 +31,8 @@
   function show(id) {
     document.querySelectorAll('.screen').forEach((s) => { s.hidden = s.id !== id; });
     window.scrollTo(0, 0);
+    document.documentElement.dataset.screen = id;
+    document.dispatchEvent(new CustomEvent('xmas:screen', { detail: id }));   // js/scene.js moves the camera
   }
 
   // One-shot transition: run, then resolve. Reduced motion: opacity only.
@@ -69,8 +71,9 @@
     }
 
     input.addEventListener('input', () => { if (!error.hidden && cleanName(input.value)) setError(false); });
-    form.addEventListener('submit', (e) => {
+    form.addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (state.busy) return;
       const name = cleanName(input.value);
       if (!name) {
         sfx('error');
@@ -82,6 +85,15 @@
       state.name = name;
       sfx('start');
       if (audio.musicWanted && !audio.playing) audio.play(audio.songId);
+      if (document.documentElement.classList.contains('is-3d')) {
+        // Clear the form out of the way before the camera moves in.
+        state.busy = true;
+        input.blur();
+        const out = $('welcome').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, easing: 'ease-out', fill: 'both' });
+        await out.finished;
+        out.cancel();
+        state.busy = false;
+      }
       startQuiz();
     });
   }
@@ -166,6 +178,7 @@
       }
     });
     const bar = $('lights');
+    document.dispatchEvent(new CustomEvent('xmas:progress', { detail: n }));
     bar.setAttribute('aria-valuenow', String(n));
     bar.setAttribute('aria-valuetext', `Question ${n} of 6`);
   }
@@ -279,6 +292,31 @@
 
     // Start drawing the card now so it is ready when the reveal ends.
     const ready = drawResult(winner, counts);
+
+    const stage = window.XMAS.stage;
+    if (stage) {
+      // 3D: the gift drops out of the machine. The player can spin the character, then asks for the card.
+      const next = $('see-card');
+      const hint = $('spin-hint');
+      next.hidden = hint.hidden = false;
+      [next, hint].forEach((el) => el.classList.add('is-waiting'));
+      next.disabled = true;
+      await stage.reveal({ id: type.id, sprite: ch.sprite, sfx });
+      status.textContent = `You’re ${type.name.replace(/^The /, 'the ')}!`;
+      sfx('fanfare');
+      [next, hint].forEach((el) => el.classList.remove('is-waiting'));
+      next.disabled = false;
+      next.focus({ preventScroll: true });
+      await new Promise((go) => next.addEventListener('click', go, { once: true }));
+      next.hidden = hint.hidden = true;
+      sfx('next');
+      await ready;
+      show('result');
+      $('result-title').focus({ preventScroll: true });
+      if (state.result.golden) sfx('sparkle');
+      window.XMAS.stage?.deal({ canvas: $('card'), golden: state.result.golden });
+      return;
+    }
 
     if (reduceMotion.matches) {
       await wait(900);

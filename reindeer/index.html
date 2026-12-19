@@ -24,6 +24,21 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Jersey+15&family=Tiny5&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/stage.css">
+  <script>
+    // 3D stage by default; the flat version for reduced motion, no WebGL, short screens, or ?flat in the address.
+    (function (h) {
+      h.dataset.screen = 'welcome';
+      if (!window.WebGL2RenderingContext || innerHeight < 600 || /[?&]flat\b/.test(location.search) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      h.classList.add('is-3d');
+    })(document.documentElement);
+  </script>
+  <script type="importmap">
+    { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+    } }
+  </script>
 </head>
 <body data-result="reindeer">
   <div class="cabinet">
@@ -76,7 +91,11 @@
 
         <!-- 3. Reveal -->
         <section class="screen" id="reveal" aria-labelledby="reveal-status" hidden>
-          <p class="reveal-status" id="reveal-status" aria-live="polite">Unwrapping your card…</p>
+          <div class="panel">
+            <p class="reveal-status" id="reveal-status" aria-live="polite">Unwrapping your card…</p>
+            <p class="hint" id="spin-hint" hidden>Drag to spin</p>
+            <button class="px px-red btn-block" id="see-card" type="button" data-primary hidden>See your card</button>
+          </div>
           <div class="gift-stage">
             <img class="reveal-char" id="reveal-char" alt="" width="216" height="216">
             <div class="gift">
@@ -149,5 +168,6 @@
   <script src="../js/card.js"></script>
   <script src="../js/audio.js"></script>
   <script src="../js/app.js"></script>
+  <script type="module" src="../js/scene.js" onerror="document.documentElement.classList.remove('is-3d')"></script>
 </body>
 </html>
