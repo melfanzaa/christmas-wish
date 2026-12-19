@@ -230,6 +230,7 @@
 
   const SFX = {
     move: () => seq([[1047, 0.035]], { vol: 0.09 }),
+    type: () => seq([[620 + Math.random() * 90, 0.02]], { vol: 0.035 }),                 // the narrator's letters
     select: () => seq([[784, 0.05], [1175, 0.09]]),
     back: () => seq([[784, 0.05], [523, 0.09]]),
     start: () => seq([[988, 0.07], [1319, 0.34]]),                       // coin

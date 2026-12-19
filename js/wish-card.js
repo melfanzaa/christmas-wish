@@ -56,10 +56,10 @@
   }
 
   // parts: [{ lead: 'This Christmas, I will', text: 'slow down.' }, …]. Always drawn as plain text.
-  async function draw(canvas, { id, scene = 'night', name, parts }) {
+  async function draw(canvas, { id, scene = 'night', thing = 'tree', name, parts }) {
     const clean = parts.map((p) => ({ lead: tidy(p.lead), text: tidy(p.text) })).filter((p) => p.text);
     const [photo] = await Promise.all([
-      loadImage(new URL(`assets/wish/${id}-${scene}.jpg`, ROOT).href),
+      loadImage(new URL(`assets/wish/${id}-${scene}-${thing}.jpg`, ROOT).href),
       document.fonts.load(`400 120px ${SERIF}`, 'wish’'), document.fonts.load(`400 54px ${PIXEL}`, 'wish’'),
     ]);
     canvas.width = W; canvas.height = H;

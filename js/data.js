@@ -78,6 +78,10 @@
     return SCENES[(h >>> 0) % SCENES.length];
   }
 
+  // The thing in the globe. It comes from who you want next to you, the third chapter of the story.
+  const THINGS = { A: 'tree', B: 'cabin', C: 'mailbox', D: 'lantern' };
+  const pickThing = (picks) => THINGS[picks[2].type];
+
   const LEADS = ['This Christmas, I will', 'In 2027, I will'];
 
   const say = (o) => o.say || o.t.charAt(0).toLowerCase() + o.t.slice(1);
@@ -87,5 +91,5 @@
     return [`${say(act)} ${say(who)}.`, `${say(plan)}, and feel ${say(feel)}.`];
   }
 
-  window.XMAS = { ROOT, SITE, KEEPERS, QUESTIONS, LEADS, SCENES, pickScene, say, makeWish };
+  window.XMAS = { ROOT, SITE, KEEPERS, QUESTIONS, LEADS, SCENES, THINGS, pickScene, pickThing, say, makeWish };
 })();

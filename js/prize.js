@@ -189,7 +189,7 @@ export class Prize {
 
   /* ---------- snow globe ---------- */
 
-  makeGlobe(image, id, name, scene) {
+  makeGlobe(image, id, name, scene, thing) {
     this.stand.traverse((o) => {
       o.geometry?.dispose();
       if (o.material) { o.material.map?.dispose(); o.material.dispose(); }
@@ -197,7 +197,7 @@ export class Prize {
     });
     this.stand.clear();
     const figure = this.figure = buildFigure(image, id);
-    const { group, plate } = buildGlobe(id, figure, scene);
+    const { group, plate } = buildGlobe(id, figure, scene, thing);
     group.scale.setScalar(GLOBE);
     group.position.y = -FLOOR * GLOBE;
     this.stand.add(group);
@@ -355,8 +355,8 @@ export class Prize {
 
   /* ---------- the show ---------- */
 
-  async open({ image, id, name, scene, sfx, onShake = () => {} }) {
-    this.makeGlobe(image, id, name, scene);
+  async open({ image, id, name, scene, thing, sfx, onShake = () => {} }) {
+    this.makeGlobe(image, id, name, scene, thing);
 
     this.group.visible = true; this.card.visible = false; this.bits.visible = false;
     this.gift.visible = this.lid.visible = true; this.stand.visible = false;

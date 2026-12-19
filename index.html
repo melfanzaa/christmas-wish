@@ -61,7 +61,7 @@
             <img src="assets/characters/host-2.svg" alt="" width="228" height="216">
           </div>
           <h1 class="title" id="welcome-title"><span class="title-sm">Make a</span> <span class="title-lg">Christmas</span> <span class="title-sm">wish</span></h1>
-          <p class="lead">Five small questions. One wish for 2027.</p>
+          <p class="lead">A small Christmas story. One wish for 2027.</p>
           <form class="start" id="start-form" novalidate>
             <label class="label" for="name">Player name</label>
             <p class="hint" id="name-hint">Up to 12 characters. It goes on your card.</p>
@@ -82,6 +82,10 @@
             <div class="lights" id="lights" role="progressbar" aria-label="Wish progress"
                  aria-valuemin="1" aria-valuemax="6" aria-valuenow="1" aria-valuetext="Step 1 of 6"></div>
           </div>
+          <!-- "The Last Wish": the scene lies behind everything; a chapter opens with its title and one line. -->
+          <div class="story" id="story" aria-hidden="true"><canvas id="story-canvas"></canvas></div>
+          <h2 class="chapter" id="chapter" hidden></h2>
+          <button class="tale window" id="tale" type="button" data-primary hidden><span id="tale-text"></span><span class="tale-next" aria-hidden="true"></span></button>
           <div class="q-panel" id="q-panel">
             <h2 class="question window" id="q-text" tabindex="-1"></h2>
             <div class="answers" id="answers" role="group" aria-labelledby="q-text"></div>
@@ -188,6 +192,7 @@
   <script src="js/data.js"></script>
   <script src="js/wish-card.js"></script>
   <script src="js/audio.js"></script>
+  <script src="js/story.js"></script>
   <script src="js/app.js"></script>
   <script type="module" src="js/scene.js" onerror="document.documentElement.classList.remove('is-3d')"></script>
 </body>

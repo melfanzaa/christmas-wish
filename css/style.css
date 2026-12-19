@@ -379,6 +379,36 @@ button { -webkit-touch-callout: none; }
 .answer .tick { flex-shrink: 0; width: 18px; height: 12px; visibility: hidden; }
 .answer[aria-pressed="true"] .tick { visibility: visible; }
 
+/* The story: a pixel scene behind the quiz (js/story.js). */
+.display { position: relative; }
+.story { position: absolute; inset: 4px; overflow: hidden; }
+.story canvas { display: block; image-rendering: pixelated; }
+.story::after {                    /* steps back while there is something to read or pick */
+  content: ""; position: absolute; inset: 0;
+  background: repeating-linear-gradient(0deg, rgb(0 0 0 / .1) 0 2px, transparent 2px 4px), rgb(6 22 18 / var(--dim, 0));
+}
+#quiz[data-mode="ask"] .story { --dim: .5; }
+#quiz[data-mode="wish"] .story { --dim: .78; }
+#quiz > :not(.story) { position: relative; z-index: 1; }
+.chapter {
+  margin: 0; text-align: center; font-size: 3.375rem; font-weight: 400; line-height: 1; letter-spacing: 2px;
+  color: var(--cream);
+}
+.tale {
+  display: flex; align-items: flex-start; width: 100%; min-height: 160px; margin: auto 0 0; padding: 4px 6px;
+  background: none; line-height: 2rem; text-align: start; text-wrap: pretty; cursor: pointer;
+}
+.tale .to-come { visibility: hidden; }
+.tale-next {                       /* the little arrow that says: tap to go on */
+  position: absolute; right: 2px; bottom: -4px; width: 14px; height: 8px; background: var(--red); visibility: hidden;
+  clip-path: polygon(0 0, 100% 0, 100% 25%, 85.7% 25%, 85.7% 50%, 71.4% 50%, 71.4% 75%, 57.1% 75%, 57.1% 100%, 42.9% 100%, 42.9% 75%, 28.6% 75%, 28.6% 50%, 14.3% 50%, 14.3% 25%, 0 25%);
+}
+.tale.is-done .tale-next { visibility: visible; }
+@media (prefers-reduced-motion: no-preference) {
+  .tale.is-done .tale-next { animation: nudge 0.8s steps(2, jump-none) infinite alternate; }
+}
+@keyframes nudge { to { translate: 0 4px; } }
+
 /* The wish: two fields that grow with their text. */
 .wish { display: flex; flex-direction: column; }
 .wish .field { min-height: 56px; line-height: 2rem; resize: none; overflow: hidden; }

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Local preview of the wish card. Query: ?c=santa&s=aurora&n=Mia&a=…&b=…&bare (card only) -->
+<!-- Local preview of the wish card. Query: ?c=santa&s=aurora&o=cabin&n=Mia&a=…&b=…&bare (card only) -->
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Wish card preview</title>
 <link href="https://fonts.googleapis.com/css2?family=Jersey+15&family=Libre+Caslon+Display&display=swap" rel="stylesheet">
@@ -15,6 +15,7 @@ label{display:grid;gap:4px}input,select,button{font:inherit;color:#1E1A17;backgr
 <form onsubmit="return false"><h1>Wish card preview</h1>
 <label>Character<select id="c"><option value="elf">Chaos Elf<option value="reindeer">Cozy Reindeer<option value="santa">Secret Santa<option value="grouch">Grumpy Grouch</select></label>
 <label>Sky<select id="s"><option value="night">Snowy night<option value="aurora">Aurora<option value="golden">Golden hour</select></label>
+<label>In the globe<select id="o"><option value="tree">Christmas tree<option value="cabin">Cabin<option value="mailbox">Mailbox<option value="lantern">Lantern</select></label>
 <label>Name<input id="n" maxlength="12"></label>
 <label>This Christmas, I will<input id="a" maxlength="60"></label>
 <label>In 2027, I will<input id="b" maxlength="60"></label>
@@ -26,12 +27,12 @@ label{display:grid;gap:4px}input,select,button{font:inherit;color:#1E1A17;backgr
 const $=(i)=>document.getElementById(i),q=new URLSearchParams(location.search);
 const WISH={elf:['make some noise.','try the scary thing, and feel brave.'],reindeer:['slow down.','rest without guilt, and feel calm.'],santa:['call someone I miss.','show up for my people.'],grouch:['protect my peace.','say no more often, and feel free.']};
 if(q.has('bare'))document.body.className='bare';
-$('c').value=q.get('c')||'reindeer';$('s').value=q.get('s')||'night';$('s').onchange=()=>draw();$('n').value=q.get('n')||'Mia';
+$('c').value=q.get('c')||'reindeer';$('s').value=q.get('s')||'night';$('s').onchange=()=>draw();$('o').value=q.get('o')||'tree';$('o').onchange=()=>draw();$('n').value=q.get('n')||'Mia';
 const fill=()=>{[$('a').value,$('b').value]=WISH[$('c').value]};fill();
 if(q.get('a'))$('a').value=q.get('a');if(q.get('b'))$('b').value=q.get('b');
 let job=0;
 async function draw(){const me=++job,c=document.createElement('canvas');
- const info=await XMAS.wishCard.draw(c,{id:$('c').value,scene:$('s').value,name:$('n').value,parts:[{lead:'This Christmas, I will',text:$('a').value},{lead:'In 2027, I will',text:$('b').value}]});
+ const info=await XMAS.wishCard.draw(c,{id:$('c').value,scene:$('s').value,thing:$('o').value,name:$('n').value,parts:[{lead:'This Christmas, I will',text:$('a').value},{lead:'In 2027, I will',text:$('b').value}]});
  if(me!==job)return;const t=$('card');t.width=c.width;t.height=c.height;t.getContext('2d').drawImage(c,0,0);document.title='size '+info.size;}
 $('c').onchange=()=>{fill();draw()};['n','a','b'].forEach(i=>$(i).oninput=draw);
 $('z').onchange=()=>document.querySelectorAll('.zone').forEach(e=>e.hidden=!$('z').checked);

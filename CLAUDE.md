@@ -37,7 +37,9 @@ Deadline: live by 17 Dec 2026.
 
 ## Flow
 1. Welcome: a neutral elf waving, name input (required, max 12 chars), Start button. Animation never blocks typing.
-2. Five questions, one per screen: leave, do, who, plan, feel. Back button, 6 Christmas lights (the sixth is the wish).
+2. "The Last Wish": five chapters (snow, window, door, road, star). Each opens with a pixel scene, its title and one line; a tap shows
+   the question (leave, do, who, plan, feel); the answer then changes the scene, with one more line that goes on by itself.
+   Back button, 6 Christmas lights, one per chapter (the sixth is the wish). The story is told as "I", like the wish.
 3. The wish: two editable lines, "This Christmas, I will…" and "In 2027, I will…" (max 60 characters each, at least one filled).
 4. Reveal: a gift lands ("Saying goodbye to <first answer>…") and the player shakes it open: by shaking the phone, tapping the gift,
    or the "Shake it!" button (about 10 taps; it opens by itself after about 8 seconds without input). iPhones ask for motion access
@@ -65,6 +67,12 @@ Secret Santa = person in a Santa hat, winking, gift hidden behind the back. Grou
 Pixel art, thick outline, half body. Placeholder sprites live in `assets/characters/` so they can be swapped
 (same file name; SVG or PNG; PNGs are drawn without smoothing). `tools/make-sprites.py` regenerates the placeholders.
 
+## Story scenes
+`js/story.js`: words in `CHAPTERS`, drawings in `SCENES`, all made from code on one small canvas (1 drawn pixel = 3 CSS px, about 15 frames
+a second). The people from the "who" answer walk along in chapters 4 and 5, and every "leave" answer has its own little picture (`ITEMS`).
+When an answer in `js/data.js` changes, update `PARTY` and `ITEMS` too. See every scene at once at `dev/story.html`.
+Reduced motion: still pictures, no typing, and every line waits for a tap.
+
 ## Questions
 In `js/data.js` (`QUESTIONS`). Each question has lists A to D; one answer is drawn from each list and the order is shuffled.
 Answers 2 to 5 are joined into the wish by `makeWish()`, so every combination has to read well as a sentence.
@@ -73,8 +81,10 @@ Answers 2 to 5 are joined into the wish by `makeWish()`, so every combination ha
 Most picks of a letter chooses the keeper; on a tie, the later answer wins. A = brave, B = rest, C = people, D = peace.
 
 ## Wish card (1080x1920, for Stories)
-- Drawn on a canvas by `js/wish-card.js` over a photo in `assets/wish/<keeper>-<scene>.jpg`. What you see is exactly the PNG that gets shared.
-- 12 designs: 4 keepers x 3 skies (`night`, `aurora`, `golden`). Colors are in `MOOD` (`js/globe.js`); `pickScene()` in `js/data.js`
+- Drawn on a canvas by `js/wish-card.js` over a photo in `assets/wish/<keeper>-<scene>-<thing>.jpg`. What you see is exactly the PNG that gets shared.
+- 48 designs: 4 keepers x 3 skies (`night`, `aurora`, `golden`) x 4 things in the globe (tree, cabin, mailbox, lantern).
+  The thing comes from the "who" answer (`pickThing()`, A to D); `buildThing()` in `js/globe.js` builds it from cubes.
+  Colors are in `MOOD` (`js/globe.js`); `pickScene()` in `js/data.js`
   picks the sky from the name and the answers, so the same game always gives the same card. The 3D globe uses the same colors.
 - No words in the top and bottom 250px, where Story buttons sit. Long wishes shrink to fit.
 - Credit under the globe: "Created by @melfanzaa" (`CREDIT` in `js/wish-card.js`).

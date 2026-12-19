@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- Draws the photo behind a wish card: one cube character in a snow globe, 1080x1920.
-     Rendered to assets/wish/<id>-<scene>.jpg by tools/make-globes.mjs. Open with ?c=elf|reindeer|santa|grouch&s=night|aurora|golden -->
+     Rendered to assets/wish/<id>-<scene>-<thing>.jpg by tools/make-globes.mjs. Open with ?c=elf|reindeer|santa|grouch&s=night|aurora|golden&o=tree|cabin|mailbox|lantern -->
 <html lang="en"><head><meta charset="utf-8"><title>Snow globe</title>
 <style>body{margin:0;background:#000}canvas{display:block}</style>
 <script type="importmap">{ "imports": {
@@ -13,6 +13,7 @@ import { MOOD, INNER as inner, FLOOR, SNOW_Y as snowY, PLATE_Y, buildGlobe } fro
 
 const id = new URLSearchParams(location.search).get('c') || 'elf';
 const sky = new URLSearchParams(location.search).get('s') || 'night';
+const thing = new URLSearchParams(location.search).get('o') || 'tree';
 const M = MOOD[id][sky];
 const W = 1080, H = 1920, PX = 136, CY = 1150;      // px per unit; globe centre on the card
 
@@ -158,14 +159,14 @@ if (sky === 'night') {
 
 // Inside: snow, the character, and flakes as tiny cubes
 const image = await new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.src = `../assets/characters/${id}.svg`; });
-scene.add(buildGlobe(id, buildFigure(image, id), sky).group);
+scene.add(buildGlobe(id, buildFigure(image, id), sky, thing).group);
 {
   const n = 170, f = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: '#FFFFFF', emissive: '#FFFFFF', emissiveIntensity: 0.35, roughness: 0.6 }), n);
   const o = new THREE.Object3D();
   for (let i = 0; i < n;) {
     const p = new THREE.Vector3(rnd() * 2 - 1, rnd() * 2 - 1, rnd() * 2 - 1).multiplyScalar(inner * 0.95);
     if (p.length() > inner * 0.94 || p.y < snowY + 0.2) continue;
-    if (p.z > 0.2 && Math.abs(p.x) < 0.75 && p.y > -0.5 && p.y < 0.75) continue;       // keep the face clear
+    if (p.z > 0.2 && Math.abs(p.x - 0.3) < 0.75 && p.y > -0.5 && p.y < 0.75) continue;       // keep the face clear
     o.position.copy(p); o.rotation.set(rnd() * 3, rnd() * 3, 0); o.scale.setScalar(0.022 + rnd() * 0.032); o.updateMatrix(); f.setMatrixAt(i++, o.matrix);
   }
   scene.add(f);

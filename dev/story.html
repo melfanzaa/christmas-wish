@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<!-- Every scene of "The Last Wish", frozen: before the answer, and after each kind of answer. ?h=398 for a small phone. -->
+<html lang="en"><head><meta charset="utf-8"><title>Story scenes</title>
+<style>body{margin:0;background:#222;display:grid;grid-template-columns:repeat(5,max-content);gap:6px;padding:6px}div{position:relative;overflow:hidden}canvas{display:block;image-rendering:pixelated}</style></head><body>
+<script src="../js/data.js"></script><script src="../js/story.js"></script>
+<script>
+const q=new URLSearchParams(location.search),w=+(q.get('w')||356),h=+(q.get('h')||548),n=+(q.get('n')||0),S=XMAS.story;
+const pick=(i,k)=>{const l=XMAS.QUESTIONS[i].a[k],o=l[n%l.length];return{...(o.t?o:{t:o}),type:'ABCD'[k]}};
+for(let i=0;i<5;i++)for(let k=-1;k<4;k++){const d=document.createElement('div');d.style.cssText=`width:${w}px;height:${h}px`;const c=document.createElement('canvas');d.append(c);document.body.append(d);
+ S.mount(c);const picks=[0,1,2,3,4].map(j=>pick(j,k<0?1:k));S._at(i,picks,k<0?2600:9000,k<0?-1:2300,+(q.get('f')||170));}
+</script></body></html>

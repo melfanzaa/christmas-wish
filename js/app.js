@@ -1,6 +1,6 @@
-/* Flow: welcome → 5 questions → edit the wish → gift reveal → wish card. */
+/* Flow: welcome → 5 chapters (a scene, a question, what the answer changes) → edit the wish → gift reveal → wish card. */
 (function () {
-  const { ROOT, KEEPERS, QUESTIONS, LEADS, pickScene, say, makeWish, wishCard, audio } = window.XMAS;
+  const { ROOT, KEEPERS, QUESTIONS, LEADS, pickScene, pickThing, say, makeWish, wishCard, audio, story } = window.XMAS;
   const sfx = (name) => audio.sfx(name);
   const $ = (id) => document.getElementById(id);
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -111,9 +111,87 @@
     state.wishFrom = '';
     state.index = 0;
     buildLights();
+    document.activeElement?.blur();
     show('quiz');
+    openChapter();
+  }
+
+  /* ---------- the story ---------- */
+
+  const tale = { typing: 0, full: '', go: null, run: 0 };
+
+  // The 3D camera takes a moment to reach the machine's screen. Wait, so no words are missed.
+  async function docked() {
+    const h = document.documentElement.classList;
+    for (let i = 0; i < 80 && h.contains('is-3d') && !h.contains('is-docked'); i++) await wait(50);
+  }
+
+  // The whole line is there from the start, so it never moves; the letters still to come are see-through.
+  function setTale(n) {
+    const rest = document.createElement('span');
+    rest.className = 'to-come';
+    rest.textContent = tale.full.slice(n);
+    $('tale-text').replaceChildren(document.createTextNode(tale.full.slice(0, n)), rest);
+    $('tale').classList.toggle('is-done', n >= tale.full.length);
+  }
+
+  function finishTale() { clearInterval(tale.typing); tale.typing = 0; setTale(tale.full.length); }
+
+  // Shows one line and waits for a tap. With `auto`, it also goes on by itself.
+  function tell(text, auto = 0) {
+    const box = $('tale'), run = ++tale.run;
+    clearInterval(tale.typing);
+    tale.full = text;
+    box.setAttribute('aria-label', text);
+    box.hidden = false;
+    let n = 0;
+    setTale(0);
+    if (reduceMotion.matches) finishTale();
+    else tale.typing = setInterval(() => { n += 1; if (n % 3 === 0) sfx('type'); if (n >= text.length) finishTale(); else setTale(n); }, 24);
+    box.focus({ preventScroll: true });
+    return new Promise((done) => {
+      tale.go = () => { if (tale.run === run) { clearInterval(tale.typing); tale.typing = 0; tale.go = null; done(true); } };
+      tale.cancel = () => { clearInterval(tale.typing); tale.typing = 0; tale.go = null; tale.run += 1; done(false); };
+      if (auto && !reduceMotion.matches) setTimeout(() => tale.go && tale.run === run && tale.go(), text.length * 24 + auto);
+    });
+  }
+
+  // A tap anywhere on the screen: first finish the line, then go on.
+  function tapTale(quiet = false) {
+    if (!tale.go) return;
+    if (tale.typing) { finishTale(); return; }
+    if (!quiet) sfx('select');
+    tale.go();
+  }
+
+  // How much of the screen's bottom the words cover, so the characters stand above them.
+  const taleFloor = () => $('story').getBoundingClientRect().bottom - $('tale').getBoundingClientRect().top + 36;
+
+  function stageMode(mode) {                 // tale: the scene is clear. ask: it steps back behind the question.
+    $('quiz').dataset.mode = mode;
+    const asking = mode !== 'tale';
+    $('q-panel').hidden = !asking;
+    $('tale').hidden = asking;
+    $('chapter').hidden = asking;
+  }
+
+  async function openChapter() {
+    const ch = story.chapters[state.index], at = state.index;
+    stageMode('tale');
+    $('chapter').textContent = ch.title;
+    updateLights();
+    tale.full = ch.text; setTale(0);
+    story.show(at, state.picks.slice(0, at), taleFloor());
+    await docked();
+    if ($('quiz').hidden || state.index !== at) return;
+    story.show(at, state.picks.slice(0, at), taleFloor());      // from the beginning, now that it can be seen
+    if (!(await tell(ch.text))) return;
     renderQuestion();
+    stageMode('ask');
     $('q-text').focus({ preventScroll: true });
+    const panel = $('q-panel');
+    await animate(panel, [{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 250 });
+    panel.getAnimations().forEach((a) => a.cancel());
   }
 
   function buildLights() {
@@ -247,6 +325,12 @@
     updateLights();
   }
 
+  function initStory() {
+    story.mount($('story-canvas'));
+    $('tale').addEventListener('click', (e) => { e.stopPropagation(); tapTale(); });
+    $('display').addEventListener('click', () => tapTale());
+  }
+
   function initWish() {
     const form = $('wish-form');
     wishFields().forEach((el) => {
@@ -292,15 +376,28 @@
       b.disabled = true;
     });
     await wait(220);                       // let the pick register before moving on
+    const at = state.index, panel = $('q-panel');
+    await animate(panel, [{ opacity: 1 }, { opacity: 0 }], { duration: 150 });
+    stageMode('tale');
+    panel.getAnimations().forEach((a) => a.cancel());
+    $('chapter').hidden = true;
+    sfx(at === 4 ? 'sparkle' : 'next');
+    story.react(opt);
+    await tell(story.chapters[at].after(opt, say), 2000);
     state.index += 1;
-    sfx('next');
-    await swapQuestion(1);
+    if (state.index < state.questions.length) { state.busy = false; openChapter(); return; }
+    stageMode('wish');
+    renderQuestion();
+    await animate(panel, [{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 250 });
+    panel.getAnimations().forEach((a) => a.cancel());
+    $('q-text').focus({ preventScroll: true });
     state.busy = false;
   }
 
   async function goBack() {
     if (state.busy) return;
     sfx('back');
+    if (tale.go) tale.cancel();
     if (state.index === 0) {
       show('welcome');
       $('name').focus();
@@ -308,7 +405,10 @@
     }
     state.busy = true;
     state.index -= 1;
-    await swapQuestion(-1);
+    const wasTale = $('quiz').dataset.mode === 'tale';
+    story.show(state.index, state.picks.slice(0, state.index));
+    if (wasTale) { renderQuestion(); stageMode('ask'); $('q-text').focus({ preventScroll: true }); }
+    else { $('quiz').dataset.mode = 'ask'; await swapQuestion(-1); }
     state.busy = false;
   }
 
@@ -359,21 +459,22 @@
 
   async function reveal() {
     const keeper = KEEPERS[score(state.picks.map((p) => p.type))];
-    const sky = pickScene(state.name, state.picks.map((p) => p.t));
-    const safe = `${keeper.name} is keeping your wish safe.`;
+    const sky = pickScene(state.name, state.picks.map((p) => p.t)), thing = pickThing(state.picks);
+    const safe = `${keeper.name} kept the last wish safe for you.`;
     const status = $('reveal-status');
     const gift = document.querySelector('.gift');
     const lid = document.querySelector('.gift-lid');
     const char = $('reveal-char');
 
-    status.textContent = `Saying goodbye to ${say(state.picks[0])}…`;
+    status.textContent = 'Every light is on. The last wish is yours.';
     [gift, lid, char].forEach((el) => el.getAnimations().forEach((a) => a.cancel()));
     char.style.opacity = '0';
     char.src = new URL(keeper.sprite, ROOT).href;
     show('reveal');
+    story.stop();
 
     // Start drawing the card now so it is ready when the reveal ends.
-    const ready = drawResult(keeper, sky);
+    const ready = drawResult(keeper, sky, thing);
 
     const stage = window.XMAS.stage;
     if (stage) {
@@ -404,7 +505,7 @@
           if (onPhone) navigator.vibrate?.(60);
         }
       };
-      await stage.reveal({ id: keeper.id, sprite: keeper.sprite, name: state.name, scene: sky, sfx, onShake });
+      await stage.reveal({ id: keeper.id, sprite: keeper.sprite, name: state.name, scene: sky, thing, sfx, onShake });
       next.removeEventListener('click', shakeNow);      // also when the 3D stopped halfway
       meter.hidden = true;
       motion.felt = null;
@@ -462,13 +563,13 @@
 
   /* ---------- result ---------- */
 
-  async function drawResult(keeper, scene) {
+  async function drawResult(keeper, scene, thing) {
     const canvas = $('card');
     const parts = LEADS.map((lead, i) => ({ lead, text: state.wish[i] })).filter((p) => p.text);
     const result = state.result = { keeper, file: null };
     resetActions();
     canvas.setAttribute('aria-label', `${state.name}’s wish. ${parts.map((p) => `${p.lead} ${p.text}`).join(' ')}`);
-    result.drawn = wishCard.draw(canvas, { id: keeper.id, scene, name: state.name, parts });
+    result.drawn = wishCard.draw(canvas, { id: keeper.id, scene, thing, name: state.name, parts });
     // The file is made ahead of time: phones only open the share menu straight after a tap.
     result.ready = result.drawn.then(() => makeFile(result));
     result.ready.catch(() => {});
@@ -796,6 +897,7 @@
 
   /* ---------- wire up ---------- */
 
+  initStory();
   initWelcome();
   initWish();
   initControls();
