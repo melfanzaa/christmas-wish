@@ -39,7 +39,9 @@ Deadline: live by 17 Dec 2026.
 1. Welcome: a neutral elf waving, name input (required, max 12 chars), Start button. Animation never blocks typing.
 2. Five questions, one per screen: leave, do, who, plan, feel. Back button, 6 Christmas lights (the sixth is the wish).
 3. The wish: two editable lines, "This Christmas, I will…" and "In 2027, I will…" (max 60 characters each, at least one filled).
-4. Reveal: a gift shakes ("Saying goodbye to <first answer>…"), then a snow globe rises out with the player's name on its plate.
+4. Reveal: a gift lands ("Saying goodbye to <first answer>…") and the player shakes it open: by shaking the phone, tapping the gift,
+   or the "Shake it!" button (about 10 taps; it opens by itself after about 8 seconds without input). iPhones ask for motion access
+   when "Make my wish" is pressed. Motion needs https, so it can't be tried on a phone over local Wi-Fi. The flat version shakes by itself. Then a snow globe rises out with the player's name on its plate.
 5. Wish card, then: "Share to Story" (opens the phone's share menu with the picture, and copies the invite link for a link sticker),
    "Invite a friend", "Save image", "Start over". On computers, the main button is "Save image".
    A website cannot open Instagram's Story editor directly. Inside Instagram's own browser, saving shows the picture to hold and save.

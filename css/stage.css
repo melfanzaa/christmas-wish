@@ -169,6 +169,13 @@
 }
 .is-3d .panel { display: flex; flex-direction: column; text-align: center; }
 .is-3d .panel .hint { margin: 0 0 8px; }
+/* How far the gift is shaken open: ten pixel blocks along the top edge of the panel. */
+.is-3d .panel { position: relative; }
+.meter {
+  position: absolute; inset: -8px 0 auto; height: 8px;
+  background: repeating-linear-gradient(90deg, var(--mustard) 0 calc(10% - 4px), transparent calc(10% - 4px) 10%);
+  clip-path: inset(0 calc(100% - var(--power, 0) * 100% + 2px) 0 0);
+}
 .is-3d .actions { gap: 6px; }
 .is-3d .wish .field { min-height: 52px; border-width: 8px 10px; }
 .is-3d .reveal-status { min-height: 4rem; }

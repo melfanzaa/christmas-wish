@@ -355,7 +355,7 @@ export class Prize {
 
   /* ---------- the show ---------- */
 
-  async open({ image, id, name, sfx }) {
+  async open({ image, id, name, sfx, onShake = () => {} }) {
     this.makeGlobe(image, id, name);
 
     this.group.visible = true; this.card.visible = false; this.bits.visible = false;
@@ -378,17 +378,9 @@ export class Prize {
     sfx('rattle');
     await this.tween(260, (t) => { const q = Math.sin(t * Math.PI) * 0.12; g.scale.set(1 + q * 0.6, 1 - q, 1 + q * 0.6); }, ease.linear);
 
-    // Shake for about two seconds, harder and harder.
-    let last = -1;
-    await this.tween(1950, (t) => {
-      const a = 0.25 + t * 0.75, beat = Math.floor(t * 9);
-      if (beat !== last && t < 1) { last = beat; sfx('rattle'); }
-      g.rotation.z = Math.sin(t * Math.PI * 18) * 0.085 * a * (t < 1 ? 1 : 0);
-      g.rotation.x = Math.cos(t * Math.PI * 14) * 0.04 * a * (t < 1 ? 1 : 0);
-      g.position.y = Math.abs(Math.sin(t * Math.PI * 9)) * 0.13 * a;
-      this.lid.position.y = GIFT_H + 0.02 + Math.abs(Math.sin(t * Math.PI * 18)) * 0.05 * a;
-      this.inner.intensity = t * 10;
-    }, ease.linear);
+    // The player shakes it open: by moving the phone, tapping the gift, or the button.
+    onShake(0);
+    await this.waitForShakes(sfx, onShake);
     g.rotation.x = g.rotation.z = 0; g.position.y = 0;
 
     // Pop.
@@ -406,6 +398,42 @@ export class Prize {
       this.turn.yaw = (1 - t) * -Math.PI * 2;
     }, ease.back);
     this.turn.yaw = 0; this.turn.free = true; this.turn.since = performance.now();
+  }
+
+  waitForShakes(sfx, onShake) {
+    if (this.over) return Promise.resolve();
+    return new Promise((done) => { this.shaking = { power: 0, kick: 0, phase: 0, idle: 0, rattled: 0, sfx, onShake, done }; });
+  }
+
+  // One shake. While the gift is closed it fills the meter; after that it stirs the snow in the globe.
+  shake(amount = 0.1) {
+    const s = this.shaking;
+    if (s) {
+      s.power = Math.min(1, s.power + amount);
+      s.kick = 1; s.idle = 0;
+      const now = performance.now();
+      if (now - s.rattled > 110) { s.rattled = now; s.sfx('rattle'); }
+      s.onShake(s.power);
+    } else if (this.stand.visible && this.turn.free) {
+      this.stir = 1;
+      this.jolt = 1;
+    }
+  }
+
+  updateShaking(dt) {
+    const s = this.shaking;
+    if (!s) return;
+    s.idle += dt;
+    if (s.idle > 8) { s.power = Math.min(1, s.power + dt * 0.3); s.kick = Math.max(s.kick, 0.5); s.onShake(s.power); }   // nobody gets stuck here
+    s.kick *= Math.exp(-dt * 4.5);
+    s.phase += dt * 30;
+    const a = s.kick * (0.45 + s.power * 0.55), hint = Math.max(0, Math.sin(s.phase / 14)) ** 12 * 0.25 * (1 - s.kick);
+    this.gift.rotation.z = Math.sin(s.phase) * 0.12 * (a + hint);
+    this.gift.rotation.x = Math.cos(s.phase * 0.8) * 0.05 * (a + hint);
+    this.gift.position.y = Math.abs(Math.sin(s.phase * 0.5)) * 0.18 * a;
+    this.lid.position.y = GIFT_H + 0.02 + s.power * 0.07 + Math.abs(Math.sin(s.phase)) * 0.06 * a;
+    this.inner.intensity = s.power * 14;
+    if (s.power === 1) { this.shaking = null; s.done(); }
   }
 
   async deal({ canvas }) {
@@ -438,7 +466,7 @@ export class Prize {
 
   /* ---------- turning things by hand ---------- */
 
-  grab() { this.turn.held = true; this.turn.vy = 0; }
+  grab() { if (this.shaking) { this.shake(0.1); return; } this.turn.held = true; this.turn.vy = 0; }
   drag(dx, dy) {
     const t = this.turn;
     if (!t.held || !t.free) return;
@@ -449,6 +477,7 @@ export class Prize {
 
   finish() {                                    // the stage is closing: let anything that waits carry on
     this.over = true;
+    this.shaking?.done(); this.shaking = null;
     this.tweens.forEach((w) => { w.step(1); w.done(); });
     this.tweens.clear();
   }
@@ -464,6 +493,7 @@ export class Prize {
     this.spot.intensity = this.dim * 560;
     this.spot.castShadow = showing;
     if (!showing) return;
+    this.updateShaking(dt);
 
     const t = this.turn;
     if (t.free && !t.held) {
@@ -484,7 +514,8 @@ export class Prize {
       const slide = THREE.MathUtils.clamp(Math.sin(a), -1, 1);
       this.sheen.map.offset.x = -0.78 + Math.abs(slide) * 1.9;      // facing you: no shine over the words
     } else {
-      this.stand.rotation.set(t.pitch * 0.4, VIEW_AZ + t.yaw + Math.sin(ms / 1500) * 0.32 * calm, 0, 'YXZ');
+      this.jolt = (this.jolt || 0) * Math.exp(-dt * 5);
+      this.stand.rotation.set(t.pitch * 0.4, VIEW_AZ + t.yaw + Math.sin(ms / 1500) * 0.32 * calm, Math.sin(ms / 32) * 0.05 * this.jolt, 'YXZ');
       if (t.free) this.stand.position.y = GIFT_H + 0.06 + Math.sin(ms / 900) * 0.02;
       if (this.snow && this.stand.visible) this.updateSnow(dt, ms);
     }

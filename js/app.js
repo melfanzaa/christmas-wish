@@ -267,7 +267,8 @@
       document.activeElement?.blur();       // close the phone keyboard before the gift drops
       sfx('select');
       state.wish = lines;
-      try { await reveal(); } finally { state.busy = false; }
+      await startMotion();
+      try { await reveal(); } finally { stopMotion(); state.busy = false; }
     });
   }
 
@@ -322,6 +323,38 @@
     return winner;
   }
 
+  /* ---------- shaking the phone ---------- */
+
+  const motion = { on: false, last: null, at: 0, felt: null };
+
+  function onMotion(e) {
+    const a = e.accelerationIncludingGravity;
+    if (!a || a.x === null) return;
+    if (motion.last) {
+      const jolt = Math.hypot(a.x - motion.last.x, a.y - motion.last.y, a.z - motion.last.z);
+      const now = performance.now();
+      if (jolt > 9 && now - motion.at > 90) {          // a real shake, not walking or turning the phone
+        motion.at = now;
+        window.XMAS.stage?.shake(0.065);
+      }
+    } else motion.felt?.();                            // the sensor works: say so on screen
+    motion.last = { x: a.x, y: a.y, z: a.z };
+  }
+
+  // iPhones ask the player first, and only straight after a tap. Saying no is fine: tapping works too.
+  async function startMotion() {
+    const Motion = window.DeviceMotionEvent;
+    if (!onPhone || !Motion || !window.XMAS.stage || motion.on) return;
+    try { if (Motion.requestPermission && (await Motion.requestPermission()) !== 'granted') return; } catch { return; }
+    motion.on = true; motion.last = null;
+    window.addEventListener('devicemotion', onMotion);
+  }
+
+  function stopMotion() {
+    window.removeEventListener('devicemotion', onMotion);
+    motion.on = false; motion.last = motion.felt = null;
+  }
+
   /* ---------- reveal ---------- */
 
   async function reveal() {
@@ -349,9 +382,36 @@
       next.hidden = hint.hidden = false;
       [next, hint].forEach((el) => el.classList.add('is-waiting'));
       next.disabled = true;
-      await stage.reveal({ id: keeper.id, sprite: keeper.sprite, name: state.name, sfx });
+      const meter = $('meter');
+      const shakeNow = () => stage.shake(0.1);
+      setLabel(next, 'Shake it!');
+      hint.textContent = 'Keep tapping to open it';
+      motion.felt = () => { hint.textContent = 'Shake your phone, or tap'; };
+      if (motion.last) motion.felt();
+      const onShake = (power) => {
+        meter.style.setProperty('--power', Math.floor(power * 10 + 0.001) / 10);
+        if (power === 0) {                  // the gift has landed: over to the player
+          meter.hidden = false;
+          [next, hint].forEach((el) => el.classList.remove('is-waiting'));
+          next.disabled = false;
+          next.addEventListener('click', shakeNow);
+          next.focus({ preventScroll: true });
+        } else if (power >= 1) {
+          next.removeEventListener('click', shakeNow);
+          [next, hint].forEach((el) => el.classList.add('is-waiting'));
+          next.disabled = true;
+          if (onPhone) navigator.vibrate?.(60);
+        }
+      };
+      await stage.reveal({ id: keeper.id, sprite: keeper.sprite, name: state.name, sfx, onShake });
+      next.removeEventListener('click', shakeNow);      // also when the 3D stopped halfway
+      meter.hidden = true;
+      motion.felt = null;
+      setLabel(next, 'See my wish');
+      hint.textContent = motion.last ? 'Shake again for more snow' : 'Drag to shake the snow';
       status.textContent = safe;
       sfx('fanfare');
+      await wait(500);                      // so the last fast taps don't skip the globe
       [next, hint].forEach((el) => el.classList.remove('is-waiting'));
       next.disabled = false;
       next.focus({ preventScroll: true });
